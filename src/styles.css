@@ -48,9 +48,11 @@ input, select, textarea { font: inherit; }
 .curtain-latin { font-family: var(--latin); font-style: italic; font-size: 28px; color: var(--gold2); letter-spacing: .1em; }
 
 /* nav */
-.nav { position: fixed; top: 0; inset-inline: 0; z-index: 100; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 22px 4vw; transition: background .5s, padding .5s, backdrop-filter .5s; }
-.nav--solid { background: color-mix(in srgb, var(--cream) 78%, transparent); backdrop-filter: blur(14px); padding: 14px 4vw; }
-.theme-dark .nav--solid { background: #0d0b09cc; }
+.nav { position: fixed; top: 0; inset-inline: 0; z-index: 100; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 22px 4vw; transition: padding .5s; isolation: isolate; }
+.nav::before { content: ''; position: absolute; inset: 0; z-index: -2; opacity: 0; transition: opacity .5s; background: color-mix(in srgb, var(--cream) 78%, transparent); backdrop-filter: blur(14px); }
+.nav--solid { padding: 14px 4vw; }
+.nav--solid::before { opacity: 1; }
+.theme-dark .nav::before { background: #0d0b09cc; }
 .nav-links { display: flex; gap: 34px; font-size: 15px; }
 .nav-links a { position: relative; padding: 4px 0; }
 .nav-links a::after { content: ''; position: absolute; bottom: -2px; inset-inline: 0; height: 1px; background: currentColor; transform: scaleX(0); transition: transform .5s var(--ease); }
@@ -321,9 +323,9 @@ input, select, textarea { font: inherit; }
   .nav { grid-template-columns: auto 1fr auto; }
   .nav-burger { display: grid; gap: 6px; width: 30px; }
   .nav-burger span { height: 1.5px; background: currentColor; }
-  .nav-links { position: fixed; inset: 0; top: 70px; background: var(--cream); flex-direction: column; align-items: center; justify-content: center; font-family: var(--serif); font-size: 40px; gap: 20px; transform: translateY(-110%); transition: transform .8s var(--ease); z-index: -1; }
+  .nav-links { position: fixed; inset: 0; top: 70px; background: var(--cream); flex-direction: column; align-items: center; justify-content: center; font-family: var(--serif); font-size: 40px; gap: 20px; transform: translateY(-120%); transition: transform .8s var(--ease); z-index: -1; visibility: hidden; }
   .theme-dark .nav-links { background: #0d0b09; }
-  .nav-links.open { transform: none; }
+  .nav-links.open { transform: none; visibility: visible; }
   .hero-title { top: 16vh; }
   .hero-arch { height: 58vh; }
   .hero-fig-0 img, .hero-fig-2 img { height: 34vh; }
