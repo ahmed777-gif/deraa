@@ -1,0 +1,128 @@
+import { useSyncExternalStore } from 'react';
+import { SEED } from './data/products';
+
+// Local data layer (demo). Swap these functions for API calls when the backend is connected.
+const KEY = 'deraa:v2';
+const DEFAULT_SETTINGS = {
+  storeName: 'deraa',
+  maxDiscount: 5,
+  whatsapp: '22200000000',
+  payments: {
+    bankily: { enabled: true, label: 'بنكيلي', number: '00000000', holder: 'اسم التاجر' },
+    masrvi: { enabled: true, label: 'مصرفي', number: '00000000', holder: 'اسم التاجر' },
+    sedad: { enabled: true, label: 'سداد', number: '00000000', holder: 'اسم التاجر' },
+    cod: { enabled: true, label: 'الدفع عند الاستلام', number: '', holder: '' },
+    whatsapp: { enabled: false, label: 'طلب واتساب', number: '', holder: '' },
+  },
+  delivery: { nouakchott: 200, interior: 500 },
+  adminPin: '2026',
+};
+
+function load() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY));
+    if (raw && raw.products) return { ...raw, settings: { ...DEFAULT_SETTINGS, ...raw.settings } };
+  } catch {}
+  return { products: SEED, orders: demoOrders(), cart: [], settings: DEFAULT_SETTINGS };
+}
+
+let state = typeof window === 'undefined' ? null : load();
+const subs = new Set();
+const emit = () => { localStorage.setItem(KEY, JSON.stringify(state)); subs.forEach((f) => f()); };
+export const set = (fn) => { state = { ...state, ...fn(state) }; emit(); };
+export const get = () => state;
+export function useStore(sel = (s) => s) {
+  return useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), () => sel(state));
+}
+
+export const fmt = (n) => `${Number(n).toLocaleString('fr-FR').replace(/ /g, ' ')} أوقية`;
+
+// ---------- traffic source (?src=tiktok etc.) ----------
+export function getSource() {
+  try {
+    const q = new URLSearchParams(location.search).get('src');
+    if (q) sessionStorage.setItem('src', q);
+    return sessionStorage.getItem('src') || (document.referrer.includes('facebook') ? 'facebook' : document.referrer.includes('tiktok') ? 'tiktok' : 'direct');
+  } catch { return 'direct'; }
+}
+export const SOURCES = { tiktok: 'تيك توك', facebook: 'فيسبوك', instagram: 'إنستغرام', whatsapp: 'حالة واتساب', agent: 'البائع الذكي', direct: 'مباشر' };
+
+// WhatsApp-first order: logs the order in the dashboard, then opens the merchant's WhatsApp with the details
+export function orderViaWhatsApp(items, extra = {}) {
+  const s = get();
+  const id = 'DR-' + String(1000 + s.orders.length + 1);
+  const subtotal = items.reduce((a, i) => a + i.price * (i.qty || 1), 0);
+  const order = { id, createdAt: new Date().toISOString(), items: items.map((i) => ({ qty: 1, opts: {}, key: i.id, ...i })), subtotal, delivery: 0,
+    name: extra.name || 'زبون واتساب', phone: extra.phone || '', city: extra.city || '', address: '', method: 'whatsapp', txRef: '',
+    status: 'pending_payment', channel: 'whatsapp', source: extra.source || getSource() };
+  set((st) => ({ orders: [order, ...st.orders] }));
+  const lines = items.map((i) => `• ${i.name}${Object.keys(i.opts || {}).length ? ' (' + Object.entries(i.opts).map(([k, v]) => k + ': ' + v).join('، ') + ')' : ''} — ${i.price} أوقية`);
+  const msg = `السلام عليكم، أريد أن أطلب من ${s.settings.storeName}:\n${lines.join('\n')}\nالمجموع: ${subtotal} أوقية\nرقم الطلب: ${id}`;
+  window.open(`https://wa.me/${s.settings.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
+  return order;
+}
+
+// ---------- cart ----------
+export const cartOpen = { v: false, subs: new Set() };
+export function openCart(v = true) { cartOpen.v = v; cartOpen.subs.forEach((f) => f()); }
+export function useCartOpen() {
+  return useSyncExternalStore((f) => (cartOpen.subs.add(f), () => cartOpen.subs.delete(f)), () => cartOpen.v);
+}
+export function addToCart(product, opts = {}, price = product.price) {
+  const key = product.id + JSON.stringify(opts);
+  set((s) => {
+    const ex = s.cart.find((i) => i.key === key);
+    const cart = ex
+      ? s.cart.map((i) => (i.key === key ? { ...i, qty: i.qty + 1 } : i))
+      : [...s.cart, { key, id: product.id, name: product.name, image: product.image, opts, price, qty: 1 }];
+    return { cart };
+  });
+  openCart(true);
+}
+export const setQty = (key, qty) =>
+  set((s) => ({ cart: qty <= 0 ? s.cart.filter((i) => i.key !== key) : s.cart.map((i) => (i.key === key ? { ...i, qty } : i)) }));
+export const cartTotal = (cart) => cart.reduce((a, i) => a + i.price * i.qty, 0);
+
+// ---------- orders ----------
+export const STATUSES = {
+  pending_payment: { label: 'بانتظار التحقق من الدفع', color: '#b07a1f' },
+  confirmed: { label: 'مؤكد', color: '#2f6fb5' },
+  shipping: { label: 'قيد التوصيل', color: '#6b4fb5' },
+  delivered: { label: 'تم التسليم', color: '#2e8b57' },
+  cancelled: { label: 'ملغى', color: '#b03a2e' },
+};
+export function placeOrder(data) {
+  const s = get();
+  const id = 'DR-' + String(1000 + s.orders.length + 1);
+  const order = {
+    id, createdAt: new Date().toISOString(), items: s.cart, subtotal: cartTotal(s.cart),
+    status: data.method === 'cod' ? 'confirmed' : 'pending_payment', channel: 'site', source: getSource(), ...data,
+  };
+  set((st) => ({ orders: [order, ...st.orders], cart: [] }));
+  return order;
+}
+export const updateOrder = (id, patch) => set((s) => ({ orders: s.orders.map((o) => (o.id === id ? { ...o, ...patch } : o)) }));
+export const updateProduct = (id, patch) => set((s) => ({ products: s.products.map((p) => (p.id === id ? { ...p, ...patch } : p)) }));
+export const addProduct = (p) => set((s) => ({ products: [p, ...s.products] }));
+export const removeProduct = (id) => set((s) => ({ products: s.products.filter((p) => p.id !== id) }));
+export const updateSettings = (patch) => set((s) => ({ settings: { ...s.settings, ...patch } }));
+export const resetDemo = () => { localStorage.removeItem(KEY); state = load(); emit(); };
+
+function demoOrders() {
+  const names = ['محمد ولد أحمد', 'أحمدو ولد سيدي', 'محمد فال', 'يحيى ولد الشيخ', 'المختار ولد اباه', 'سيدي ولد الطالب', 'عبد الله ولد محمدن', 'إبراهيم ولد أعمر', 'سيدي محمد', 'الشيخ ولد عبد الله', 'أحمد سالم', 'محمد الأمين', 'عبد الرحمن', 'إسلمو ولد محمد', 'الحسن ولد بلال'];
+  const st = ['pending_payment', 'confirmed', 'shipping', 'delivered', 'delivered', 'delivered', 'shipping', 'delivered', 'delivered', 'delivered', 'shipping', 'confirmed', 'pending_payment', 'delivered', 'pending_payment', 'cancelled'];
+  const m = ['bankily', 'whatsapp', 'bankily', 'masrvi', 'bankily', 'sedad', 'whatsapp', 'bankily', 'masrvi', 'bankily', 'cod', 'sedad', 'bankily', 'cod', 'masrvi', 'bankily'];
+  const now = Date.now();
+  return names.map((n, i) => {
+    const prod = i % 3 === 2 ? SEED[(i * 7) % SEED.length] : SEED[i % 8];
+    const qty = 1 + (i % 2);
+    return {
+      id: 'DR-' + (1008 - i), createdAt: new Date(now - i * 86400000 * 0.8).toISOString(),
+      name: n, phone: '4' + String(6000000 + i * 1371).slice(0, 7), city: i % 3 ? 'نواكشوط' : 'نواذيبو',
+      address: 'تفرغ زينة', method: m[i], txRef: ['cod', 'whatsapp'].includes(m[i]) ? '' : 'TX' + (884210 + i * 37),
+      items: [{ key: prod.id, id: prod.id, name: prod.name, image: prod.image, opts: {}, price: prod.price, qty }],
+      subtotal: prod.price * qty, delivery: i % 3 ? 200 : 500, status: st[i],
+      source: ['tiktok', 'agent', 'tiktok', 'facebook', 'tiktok', 'agent', 'whatsapp', 'tiktok', 'facebook', 'agent', 'tiktok', 'instagram', 'facebook', 'direct', 'agent', 'tiktok'][i], channel: i % 2 ? 'whatsapp' : 'site',
+    };
+  });
+}
