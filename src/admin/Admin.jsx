@@ -3,10 +3,20 @@ import { Link } from 'react-router-dom';
 import { useStore, fmt, inStock, STATUSES, updateOrder, updateProduct, addProduct, removeProduct, updateSettings, resetDemo } from '../store';
 import Studio from './Studio';
 import Sources from './Sources';
+import Logo, { Mark } from '../components/Logo';
 import './admin.css';
 import '../styles.css';
 import { FABRICS, THREADS, STITCH } from '../data/products';
 
+const ICONS = {
+  stock: 'M4 7l8-4 8 4v10l-8 4-8-4V7zm8 4l8-4M12 11v10M12 11L4 7',
+  dash: 'M4 13h6V4H4v9zm10 7h6V4h-6v16zM4 20h6v-3H4v3z',
+  orders: 'M6 4h12v16l-3-2-3 2-3-2-3 2V4zm3 5h6M9 13h6',
+  sources: 'M4 20V10m6 10V4m6 16v-7m4 7H2',
+  studio: 'M5 4h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zm5 5v6l5-3-5-3z',
+  products: 'M4 5h7v7H4V5zm9 0h7v7h-7V5zM4 14h7v6H4v-6zm9 0h7v6h-7v-6z',
+  settings: 'M4 7h10m4 0h2M4 17h2m4 0h10M14 4v6M6 14v6',
+};
 const CAT = { daraa: 'دراعة', perfume: 'عطر', shirt: 'قميص', shoe: 'نعل' };
 
 export default function Admin() {
@@ -14,14 +24,18 @@ export default function Admin() {
   const [ok, setOk] = useState(sessionStorage.getItem('adm') === '1');
   const [tab, setTab] = useState('stock');
   const [v, setV] = useState('');
+  const [bad, setBad] = useState(false);
   if (!ok)
     return (
       <div className="adm-login">
-        <form onSubmit={(e) => { e.preventDefault(); if (v === pin) { sessionStorage.setItem('adm', '1'); setOk(true); } }}>
+        <form onSubmit={(e) => { e.preventDefault(); if (v === pin) { sessionStorage.setItem('adm', '1'); setOk(true); } else setBad(true); }}>
+          <Mark size={56} />
           <h1>لوحة صاحب المحل</h1>
-          <p>أدخل رمز الدخول (النسخة التجريبية: 2026)</p>
-          <input type="password" value={v} onChange={(e) => setV(e.target.value)} autoFocus />
+          <p>أدخل رمز الدخول. في النسخة التجريبية الرمز هو 2026.</p>
+          <input type="password" inputMode="numeric" aria-label="رمز الدخول" value={v} onChange={(e) => { setV(e.target.value); setBad(false); }} autoFocus />
+          {bad && <p className="bad small" role="alert">الرمز غير صحيح. جرّب 2026.</p>}
           <button className="abtn primary">دخول</button>
+          <Link to="/" className="muted small">← رجوع إلى المتجر</Link>
         </form>
       </div>
     );
@@ -29,12 +43,14 @@ export default function Admin() {
   return (
     <div className="adm">
       <aside className="adm-side">
-        <div className="adm-brand">حانوت الفضل <small>لوحة صاحب المحل</small></div>
-        {Object.entries(TABS).map(([k, t]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t}</button>)}
+        <div className="adm-brand"><Logo size={38} /><small>لوحة صاحب المحل</small></div>
+        <nav className="adm-nav" aria-label="أقسام اللوحة">
+          {Object.entries(TABS).map(([k, t]) => <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[k]} /></svg>{t}</button>)}
+        </nav>
         <Link to="/" className="adm-back">← عرض المتجر</Link>
       </aside>
       <main className="adm-main">
-        <h1 className="adm-h1">{TABS[tab]}</h1>
+        <header className="adm-top"><h1 className="adm-h1">{TABS[tab]}</h1><span className="adm-date">{new Date().toLocaleDateString('ar', { weekday: 'long', day: 'numeric', month: 'long' })}</span></header>
         {tab === 'stock' && <Stock />}
         {tab === 'dash' && <Dash go={setTab} />}
         {tab === 'orders' && <Orders />}

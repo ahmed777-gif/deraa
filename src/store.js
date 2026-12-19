@@ -2,15 +2,16 @@ import { useSyncExternalStore } from 'react';
 import { SEED } from './data/products';
 
 // Local data layer (demo). Swap these functions for API calls when the backend is connected.
-const KEY = 'alfadl:v1';
+const KEY = 'alfadl:v3';
 const DEFAULT_SETTINGS = {
   storeName: 'حانوت الفضل',
-  address: 'مرصة كبيتال القديمة (سوق كبيتال الأول)، نواكشوط',
+  address: 'سوق العاصمة (مرصة كبيتال القديمة)، حانوت رقم A35,5، نواكشوط',
   whatsapp: '22234710358',
   phone2: '48 81 75 79',
   tiktok: 'https://www.tiktok.com/@boutiquealva8el',
+  facebook: 'https://www.facebook.com/profile.php?id=61591323722912',
   showPrices: false, // the merchant negotiates prices himself; turn on to publish them
-  deliveryNote: 'التوصيل داخل نواكشوط في نفس اليوم، وللداخل عبر وكالات النقل.',
+  deliveryNote: 'التوصيل مجاني داخل نواكشوط، وللداخل عبر وكالات النقل.',
   payments: {
     bankily: { enabled: true, label: 'بنكيلي', number: '34710358', holder: 'حانوت الفضل' },
     masrvi: { enabled: true, label: 'مصرفي', number: '', holder: '' },
@@ -22,12 +23,15 @@ const DEFAULT_SETTINGS = {
   adminPin: '2026',
 };
 
+// Demo numbers so the per-post table is not empty on first open; real visits are added on top.
+const DEMO_VISITS = { 'tiktok-guess-jawad': 655, 'tiktok-pov-jazira-gold': 412, 'facebook-eid-ezbi-yad': 198, 'whatsapp-scarcity-guiznir': 96 };
+
 function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY));
     if (raw && raw.products) return { ...raw, settings: { ...DEFAULT_SETTINGS, ...raw.settings } };
   } catch {}
-  return { products: SEED, orders: demoOrders(), cart: [], settings: DEFAULT_SETTINGS };
+  return { products: SEED, orders: demoOrders(), cart: [], settings: DEFAULT_SETTINGS, visits: DEMO_VISITS };
 }
 
 let state = typeof window === 'undefined' ? null : load();
@@ -45,10 +49,16 @@ export const fmt = (n) => `${Number(n).toLocaleString('fr-FR').replace(/ /g, '
 export function getSource() {
   try {
     const q = new URLSearchParams(location.search).get('src');
-    if (q) sessionStorage.setItem('src', q);
+    if (q && sessionStorage.getItem('src') !== q) {
+      sessionStorage.setItem('src', q);
+      // one visit per session and per tracked link, so the dashboard can show visits next to orders
+      set((st) => ({ visits: { ...(st.visits || {}), [q]: ((st.visits || {})[q] || 0) + 1 } }));
+    }
     return sessionStorage.getItem('src') || (document.referrer.includes('facebook') ? 'facebook' : document.referrer.includes('tiktok') ? 'tiktok' : 'direct');
   } catch { return 'direct'; }
 }
+// A tracked link looks like ?src=tiktok-guess-jawad : channel, then the post idea, then the product.
+export const channelOf = (src = 'direct') => String(src).split('-')[0];
 export const SOURCES = { tiktok: 'تيك توك', facebook: 'فيسبوك', instagram: 'إنستغرام', whatsapp: 'حالة واتساب', agent: 'مساعد الجرد', direct: 'مباشر' };
 
 export const inStock = (p) => (p.stock || 0) > 0;
@@ -136,7 +146,7 @@ function demoOrders() {
       address: 'تفرغ زينة', method: m[i], txRef: ['cod', 'whatsapp'].includes(m[i]) ? '' : 'TX' + (884210 + i * 37),
       items: [{ key: prod.id, id: prod.id, name: prod.name, image: prod.image, opts: {}, price: prod.price, qty }],
       subtotal: prod.price * qty, delivery: i % 3 ? 200 : 500, status: st[i],
-      source: ['tiktok', 'agent', 'tiktok', 'facebook', 'tiktok', 'agent', 'whatsapp', 'tiktok', 'facebook', 'agent', 'tiktok', 'instagram', 'facebook', 'direct', 'agent', 'tiktok'][i], channel: i % 2 ? 'whatsapp' : 'site',
+      source: ['tiktok-guess-jawad', 'agent', 'tiktok-pov-jazira-gold', 'facebook-eid-ezbi-yad', 'tiktok-guess-jawad', 'agent', 'whatsapp-scarcity-guiznir', 'tiktok-pov-jazira-gold', 'facebook-eid-ezbi-yad', 'agent', 'tiktok-guess-jawad', 'instagram', 'facebook', 'direct', 'agent', 'tiktok'][i], channel: i % 2 ? 'whatsapp' : 'site',
     };
   });
 }

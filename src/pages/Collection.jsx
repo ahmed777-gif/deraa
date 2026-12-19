@@ -1,9 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useStore, inStock, priceLabel, addToCart, orderViaWhatsApp } from '../store';
 import { SECTIONS } from '../data/products';
 import { PERFUME } from '../data/perfumeProfiles';
-import { splitNotes, isIcy, Glyph } from '../data/notes';
-import { WaIcon } from '../components/Layout';
+import { splitNotes, scentOf, SCENES } from '../data/scents';
+import { WaIcon, calm } from '../components/Layout';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const LAYERS = [
   ['top', 'القمة', 'أول ما تشمه، في الدقائق الأولى'],
@@ -11,70 +15,60 @@ const LAYERS = [
   ['base', 'القاعدة', 'ما يبقى على الثوب إلى آخر اليوم'],
 ];
 
-// deterministic scatter so every perfume keeps the same background
-const rnd = (seed) => () => ((seed = (seed * 16807 + 11) % 2147483647) / 2147483647);
-
 export function pyramid(p) {
   const f = PERFUME[p.srcId];
   if (!f) return null;
-  return { ...f, top: splitNotes(f.top), heart: splitNotes(f.heart), base: splitNotes(f.base), icy: isIcy(f.family, f.top + f.heart) };
+  return { ...f, top: splitNotes(f.top), heart: splitNotes(f.heart), base: splitNotes(f.base) };
 }
 
-// The ingredients the perfume is made of, floating behind the bottle: top notes high, base notes low
-function Ingredients({ py, seed, dense }) {
-  const items = useMemo(() => {
-    const r = rnd(seed + 7), out = [];
-    const band = { top: [4, 30], heart: [34, 62], base: [66, 92] };
-    for (const k of ['top', 'heart', 'base']) py[k].forEach((n) => {
-      for (let i = 0; i < (dense ? 3 : 1); i++) {
-        const side = r() < 0.5;
-        out.push({ ...n, x: side ? 2 + r() * 24 : 72 + r() * 24, y: band[k][0] + r() * (band[k][1] - band[k][0]), s: (dense ? 54 : 30) + r() * (dense ? 70 : 26), rot: r() * 360, dur: 7 + r() * 8, far: i === 2 });
-      }
-    });
-    if (py.icy) for (let i = 0; i < (dense ? 7 : 3); i++) out.push({ glyph: 'crystal', color: '#BFE3F5', x: r() * 96, y: r() * 92, s: 26 + r() * 40, rot: r() * 60, dur: 9 + r() * 6, far: i % 2 });
-    return out;
-  }, [seed, dense]);
+// Full-frame photographs of what the perfume is made of, melted into one picture behind the bottle
+function Scene({ p, tall }) {
+  const { scenes } = scentOf(p);
+  const list = tall ? scenes : scenes.slice(0, 2);
   return (
-    <div className="ingredients" aria-hidden="true">
-      {items.map((n, i) => (
-        <span key={i} className={n.far ? 'far' : ''} style={{ insetInlineStart: `${n.x}%`, top: `${n.y}%`, '--r': `${n.rot}deg`, animationDuration: `${n.dur}s` }}>
-          <Glyph g={n.glyph} c={n.color} size={n.s} />
-        </span>
-      ))}
-    </div>
+    <span className={`scene scene-${list.length}`} aria-hidden="true">
+      {list.map((k, i) => <img key={k + i} src={SCENES[k].img} alt="" loading="lazy" style={{ '--i': i }} />)}
+    </span>
   );
 }
 
 function PerfumeSheet({ p, onClose }) {
   const settings = useStore((s) => s.settings);
   const py = pyramid(p);
+  const sc = scentOf(p);
+  const root = useRef();
   useEffect(() => {
     const esc = (e) => e.key === 'Escape' && onClose();
     addEventListener('keydown', esc); document.body.style.overflow = 'hidden';
+    if (!calm()) {
+      gsap.from(root.current.querySelector('.bottle'), { y: 60, opacity: 0, duration: 1.2, ease: 'expo.out', delay: 0.15 });
+      gsap.from(root.current.querySelectorAll('.scene img'), { scale: 1.25, duration: 2.2, ease: 'expo.out', stagger: 0.12 });
+      gsap.from(root.current.querySelectorAll('.sheet-info > *'), { y: 26, opacity: 0, duration: 0.7, stagger: 0.05, ease: 'expo.out', delay: 0.2 });
+    }
     return () => { removeEventListener('keydown', esc); document.body.style.overflow = ''; };
   }, []);
-  const tint = py?.top[0]?.color || '#3F5EB8';
   return (
-    <div className="sheet sheet-perfume" role="dialog" aria-modal="true" aria-label={p.name}>
+    <div className="sheet sheet-perfume" role="dialog" aria-modal="true" aria-label={p.name} ref={root} data-lenis-prevent>
       <button className="x sheet-x" onClick={onClose} aria-label="إغلاق">✕</button>
-      <div className="sheet-stage scent" style={{ '--tint': tint }}>
-        {py && <Ingredients py={py} seed={Number(p.srcId) || 3} dense />}
+      <div className="sheet-stage scent">
+        <Scene p={p} tall />
         <img className="bottle" src={p.image} alt={p.name} />
-        {py && <span className="family">{py.family}</span>}
+        <ul className="scene-tags">{sc.scenes.map((k, i) => <li key={k + i}><small>{LAYERS[i][1]}</small>{SCENES[k].label}</li>)}</ul>
       </div>
       <div className="sheet-info">
+        {py && <p className="eyebrow">{py.house} · {py.family}</p>}
         <h2>{p.name}</h2>
+        {sc.imagine && <p className="imagine">{sc.imagine}</p>}
         {py ? (
           <>
-            <p className="lede">{py.house} · {py.origin}</p>
-            <h3>ممَّ يتكون هذا العطر</h3>
+            <p className="fine">{py.origin}</p>
+            <h3>ممَّ يتكون، وماذا ستشعر</h3>
             {LAYERS.map(([k, t, d]) => (
               <section key={k} className="layer">
                 <header><b>{t}</b><small>{d}</small></header>
-                <ul>{py[k].map((n) => <li key={n.name}><Glyph g={n.glyph} c={n.color} size={38} /><div><b>{n.name}</b><span>{n.desc}</span></div></li>)}</ul>
+                <ul>{py[k].map((n) => <li key={n.name}><img src={n.img} alt="" loading="lazy" /><div><b>{n.name}</b><span>{n.desc}</span></div></li>)}</ul>
               </section>
             ))}
-            {py.icy && <p className="explain">❄ بلورات الثلج في الخلفية تعني أن العطر بارد ومنعش، يناسب الحر.</p>}
             <dl className="specs">
               <div><dt>ماذا ستتذكر</dt><dd>{py.memory}</dd></div>
               <div><dt>متى تلبسه</dt><dd>{py.when}</dd></div>
@@ -99,7 +93,7 @@ function ItemSheet({ p, onClose }) {
     return () => { removeEventListener('keydown', esc); document.body.style.overflow = ''; };
   }, []);
   return (
-    <div className="sheet" role="dialog" aria-modal="true" aria-label={p.name}>
+    <div className="sheet" role="dialog" aria-modal="true" aria-label={p.name} data-lenis-prevent>
       <button className="x sheet-x" onClick={onClose} aria-label="إغلاق">✕</button>
       <div className="sheet-stage">
         <div className="photos">
@@ -131,12 +125,25 @@ export default function Collection({ kind }) {
   useEffect(() => { setSub('all'); setOpen(null); }, [kind]);
   const list = all.filter((p) => sub === 'all' || p.sub === sub);
   const perfume = kind === 'perfume';
+  const root = useRef();
+  useEffect(() => {
+    if (calm()) return;
+    const ctx = gsap.context(() => {
+      gsap.from('.col-title .ch', { yPercent: 115, duration: 1.1, stagger: 0.05, ease: 'expo.out', delay: 0.1 });
+      gsap.from('.col-hero .eyebrow, .col-hero .lede, .col-hero .chips', { y: 24, opacity: 0, duration: 0.8, stagger: 0.08, delay: 0.4 });
+      gsap.to('.col-outline', { xPercent: 12, ease: 'none', scrollTrigger: { trigger: '.col-hero', start: 'top top', end: 'bottom top', scrub: true } });
+      ScrollTrigger.batch('.card', { start: 'top 92%', once: true, onEnter: (els) => gsap.fromTo(els, { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, stagger: 0.06, ease: 'expo.out', overwrite: true }) });
+    }, root);
+    return () => ctx.revert();
+  }, [kind, sub]);
   return (
-    <div className={perfume ? 'night' : ''}>
-      <section className="page-head">
+    <div className={perfume ? 'night' : ''} ref={root}>
+      <section className={`col-hero col-${kind}`}>
+        {perfume && <span className="scene scene-3 col-scene" aria-hidden="true">{['snow', 'mint', 'smoke'].map((k, i) => <img key={k} src={SCENES[k].img} alt="" style={{ '--i': i }} />)}</span>}
+        <span className="col-outline" aria-hidden="true">{sec.title}</span>
         <p className="eyebrow">{all.filter(inStock).length} متوفر اليوم</p>
-        <h1>{sec.title}</h1>
-        <p className="lede">{perfume ? 'خلف كل عطر ترى ما صُنع منه: الثمار والأعشاب والأخشاب. اضغط على العطر لتقرأ شرح كل مكوّن.' : 'اضغط على القطعة لتسأل عن السعر والمقاس مباشرة.'}</p>
+        <h1 className="col-title" aria-label={sec.title}>{sec.title.split(' ').map((w, i) => <span key={i} className="mask"><span className="ch">{w}</span></span>)}</h1>
+        <p className="lede">{perfume ? 'خلف كل قارورة صورة حقيقية لما صُنع منه العطر: ثلج، بحر، خزامى، بخور. اضغط على العطر لتعرف ماذا ستشعر حين ترشّه.' : 'اضغط على القطعة لتسأل عن السعر والمقاس مباشرة.'}</p>
         <div className="chips" role="group" aria-label="النوع">
           <button className={`chip ${sub === 'all' ? 'on' : ''}`} aria-pressed={sub === 'all'} onClick={() => setSub('all')}>الكل</button>
           {subs.map((x) => <button key={x} className={`chip ${sub === x ? 'on' : ''}`} aria-pressed={sub === x} onClick={() => setSub(x)}>{x}</button>)}
@@ -146,10 +153,10 @@ export default function Collection({ kind }) {
         {list.map((p) => {
           const py = perfume ? pyramid(p) : null;
           return (
-            <button key={p.id} className={`card ${inStock(p) ? '' : 'out'}`} onClick={() => setOpen(p)} style={py ? { '--tint': py.top[0]?.color } : undefined}>
+            <button key={p.id} className={`card ${inStock(p) ? '' : 'out'}`} onClick={() => setOpen(p)}>
               <span className="card-img">
-                {py && <Ingredients py={py} seed={Number(p.srcId) || 3} />}
-                <img src={p.image} alt={p.name} loading="lazy" />
+                {perfume && <Scene p={p} />}
+                <img className="card-pic" src={p.image} alt={p.name} loading="lazy" />
               </span>
               <b>{p.name}</b>
               <small>{py ? py.family : p.sub}</small>

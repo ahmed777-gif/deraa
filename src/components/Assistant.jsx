@@ -72,7 +72,7 @@ export default function Assistant() {
           <div><b>مساعد الجرد</b><small>يعرض المتوفر في المحل الآن</small></div>
           <button className="x" onClick={() => setOpen(false)} aria-label="إغلاق">✕</button>
         </header>
-        <div className="helper-log" aria-live="polite">
+        <div className="helper-log" aria-live="polite" data-lenis-prevent>
           <div className="bot"><p>مرحباً بك في {settings.storeName}. عمَّ تبحث؟</p></div>
           {log.map((m, i) => m.me ? <div key={i} className="me"><p>{m.me}</p></div> : (
             <div key={i} className="bot">

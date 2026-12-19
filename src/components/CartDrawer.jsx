@@ -25,7 +25,7 @@ export default function CartDrawer() {
           <p className="drawer-empty">القائمة فارغة. أضف القطع التي أعجبتك ثم أرسلها كلها إلى المحل برسالة واحدة.</p>
         ) : (
           <>
-            <ul className="drawer-list">
+            <ul className="drawer-list" data-lenis-prevent>
               {cart.map((i) => (
                 <li key={i.key}>
                   <img src={i.image} alt="" loading="lazy" />

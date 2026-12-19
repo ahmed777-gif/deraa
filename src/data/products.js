@@ -4,6 +4,7 @@
 export const IMG = (id, v, size = 1024) =>
   `https://classymenrim.com/api/v1/catalog/media/product/${id}?v=${v}&size=${size}`;
 const A = (n) => `/images/alfadl/${n}.jpg`;
+const F = (n) => `/images/fb/d${n}.jpg`; // full-size photos from the shop's Facebook post (27 June 2026)
 
 export const STITCH = {
   'خياطة اليد': 'خياطة اليد: كل غرزة بالإبرة، تطريز أكثف وأبرز ويعيش سنوات.',
@@ -11,10 +12,11 @@ export const STITCH = {
 };
 export const DARAA_SIZES = ['8', '8.5', '9', '9.5', '10'];
 
-// fabric: colour of the bazin; thread: colour of the embroidery. Both drive the 3D model.
+// fabric: colour of the bazin; thread: colour of the embroidery.
 export const FABRICS = {
   white: { label: 'أبيض', hex: '#dfe5f1' },
   blue: { label: 'أزرق', hex: '#4867c3' },
+  sky: { label: 'سماوي مربعات', hex: '#9db9ea' },
 };
 export const THREADS = {
   gold: { label: 'ذهبي', hex: '#a8761f' },
@@ -26,11 +28,13 @@ const d = (id, type, fabric, thread, stitch, price, images, extra = {}) => ({
   id: `d-${id}`, srcId: id, category: 'daraa', type,
   name: `دراعة ${type}`, short: `دراعة ${type}`,
   fabric, thread, stitch, shade: FABRICS[fabric].label, color: FABRICS[fabric].label,
-  tone: fabric === 'blue' ? '#3f5eb8' : '#22357a',
+  tone: fabric === 'white' ? '#22357a' : '#3f5eb8',
   price, image: images[0], gallery: images, stock: 6, ...extra,
 });
 
 export const DARAA = [
+  d('jazira-gold', 'الجزيرة ذهبي', 'sky', 'gold', 'خياطة الماكينة', 9000, [F(3), F(5)], { badge: 'جديد على فيسبوك', note: 'قماش الجزيرة السماوي بمربعاته الناعمة، ودسية بنية ذهبية بارزة على الصدر والجيب، مع سروالها.' }),
+  d('jazira-sky', 'الجزيرة سماوي', 'sky', 'tonal', 'خياطة الماكينة', 8500, [F(2), F(4), F(1)], { note: 'الجزيرة السماوي بتطريز هادئ بلون القماش أو رمادي فضي. أناقة لا ترفع صوتها.' }),
   d('jawad', 'الجواد', 'white', 'silver', 'خياطة الماكينة', 9000, [A('jawad'), A('jawad-top')], { views: 3790, badge: 'الأكثر مشاهدة', note: 'بزان أبيض بتطريز فضي هادئ. أكثر فيديو شوهد في صفحة المحل.' }),
   d('ezbi-yad', 'ازبي خياطة اليد', 'white', 'gold', 'خياطة اليد', 12500, [A('white-gold-c'), A('white-gold-d'), A('white-gold-e')], { views: 2673, badge: 'خياطة اليد', note: 'ازبي أبيض وتطريز ذهبي كثيف مخيط باليد غرزة غرزة.' }),
   d('ezbi-blue', 'ازبي', 'blue', 'gold', 'خياطة الماكينة', 9500, [A('blue-gold-b'), A('blue-gold-a'), A('blue-folded')], { note: 'ازبي أزرق لامع ودسية ذهبية على الجيب.' }),
