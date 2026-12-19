@@ -8,7 +8,7 @@ import { HOOK_GROUPS, ALL_HOOKS, CTAS, GOALS, HIS_VIDEOS, HIS_CAPTION, DIAGNOSIS
 // Tab 1 builds a 9:16 reel from the product photos (or a video from the phone) with a hook, the merchant's own voice and one call to action.
 // Tab 2 tests new hooks on the shop's published TikTok videos. Tab 3 is the hook bank. Tab 4 is the weekly plan.
 const W = 540, H = 960;
-const FONT = 'Alexandria, "Noto Naskh Arabic", sans-serif';
+const FONT = '"IBM Plex Sans Arabic", Tahoma, sans-serif';
 const PLATFORMS = { tiktok: 'تيك توك', facebook: 'فيسبوك', instagram: 'إنستغرام', whatsapp: 'حالة واتساب' };
 const CATS = { daraa: 'الدراعة', perfume: 'العطور', shirt: 'القمصان', shoe: 'النعل' };
 const PATHS = { daraa: 'daraa', perfume: 'perfumes', shirt: 'shirts', shoe: 'sandals' };
@@ -21,7 +21,7 @@ const phoneOf = (wa = '') => wa.replace(/^222/, '').replace(/(\d\d)(?=\d)/g, '$1
 function photosOf(p) {
   if (!p) return [];
   if (p.category === 'perfume') return scentOf(p).scenes.map((k) => SCENES[k]?.img).filter(Boolean);
-  return [...new Set([...(p.gallery || []), p.modelImage, p.image])].filter(local);
+  return [...new Set([...(p.gallery || []), p.image])].filter(local);
 }
 const subOf = (p) => (p.category === 'daraa' ? `${p.stitch} · بزان ${p.shade}` : p.sub || CATS[p.category]);
 const sayFor = (p, hook) => `${hook} هذي ${p.short || p.name} من حانوت الفضل. ${p.note || ''} التوصيل مجاني داخل نواكشوط. راسلنا على الواتساب.`.replace(/\s+/g, ' ');

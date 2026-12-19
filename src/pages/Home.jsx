@@ -33,7 +33,7 @@ export default function Home() {
     if (calm()) return;
     const mm = gsap.matchMedia(root);
     mm.add('all', () => {
-      gsap.from('.hero-title .ch', { yPercent: 115, duration: 1.3, stagger: 0.07, ease: 'expo.out', delay: 0.15 });
+      gsap.from('.hero-title .ch', { yPercent: 115, duration: 1.4, ease: 'expo.out', delay: 0.15 });
       gsap.from('.hero-fig', { y: 120, opacity: 0, duration: 1.5, stagger: 0.14, ease: 'expo.out', delay: 0.35 });
       gsap.from('.hero-meta > *', { opacity: 0, y: 24, duration: 0.9, stagger: 0.1, delay: 0.8 });
       gsap.to('.hero-figs', { yPercent: 14, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
@@ -71,12 +71,12 @@ export default function Home() {
       <section className="hero">
         <div className="hero-glow" />
         <h1 className="hero-title" aria-label={s.storeName}>
-          {['ا', 'ل', 'ف', 'ض', 'ل'].map((c, i) => <span key={i} className="mask"><span className="ch">{c}</span></span>)}
+          <span className="mask"><span className="ch">الفضل</span></span>
         </h1>
         <div className="hero-figs">
-          <Link to="/daraa?p=d-jazira-gold" className="hero-fig hero-fig-0"><img src="/images/fb/d3.jpg" alt="دراعة الجزيرة بدسية ذهبية" /></Link>
-          <Link to="/daraa" className="hero-fig hero-fig-1"><img src="/images/model-blue-full.jpg" alt="رجل يلبس دراعة زرقاء بتطريز ذهبي" fetchPriority="high" /></Link>
-          <Link to="/daraa?p=d-ezbi-yad" className="hero-fig hero-fig-2"><img src="/images/alfadl/white-gold-c.jpg" alt="دراعة ازبي أبيض بخياطة اليد" /></Link>
+          <Link to="/daraa?p=d-jazira-gold" className="hero-fig hero-fig-0"><img src="/images/fb/d1.jpg" alt="دراعة الجزيرة بتطريز فضي" /></Link>
+          <Link to="/daraa?p=d-jazira-gold" className="hero-fig hero-fig-1"><img src="/images/fb/d3.jpg" alt="دراعة الجزيرة بدسية ذهبية من صور المحل" fetchPriority="high" /></Link>
+          <Link to="/daraa?p=d-ezbi-yad" className="hero-fig hero-fig-2"><img src="/images/alfadl/white-gold-a.jpg" alt="دراعة ازبي أبيض بخياطة اليد" /></Link>
         </div>
         <div className="hero-meta">
           <p className="eyebrow">حانوت الفضل · سوق العاصمة، نواكشوط</p>
@@ -95,7 +95,7 @@ export default function Home() {
       </section>
 
       <section className="craft">
-        <div className="craft-visual"><div className="craft-frame"><img className="craft-img" src="/images/fb/d5.jpg" alt="تطريز الدسية عن قرب" loading="lazy" /></div></div>
+        <div className="craft-visual"><div className="craft-frame"><img className="craft-img" src="/images/fb/d4.jpg" alt="تطريز الدسية عن قرب" loading="lazy" /></div></div>
         <div className="craft-copy">
           <p className="eyebrow">من صور المحل نفسه</p>
           <h2 className="display">قرّب، <em>وشاهد الغرزة.</em></h2>
@@ -126,15 +126,15 @@ export default function Home() {
 
       <section className="lookbook">
         <div className="lb-copy reveal">
-          <p className="eyebrow">الدراعة كما تُلبس</p>
+          <p className="eyebrow">من طاولة المحل</p>
           <h2 className="display">هيبة <em>من أول نظرة.</em></h2>
-          <p className="lede">أزرق بتطريز ذهبي للعرس، وأبيض هادئ للجمعة. اختر دراعتك وأرسلها لصاحب المحل بضغطة واحدة.</p>
+          <p className="lede">أزرق بتطريز ذهبي للعرس، وأبيض هادئ للجمعة. هذه صور دراعات المحل نفسها كما هي. اختر دراعتك وأرسلها لصاحب المحل بضغطة واحدة.</p>
           <Link to="/daraa" className="btn btn-dark">شاهد كل الدراعات</Link>
         </div>
         <div className="lb-grid">
-          <img className="lb-a" src="/images/model-blue-half.jpg" alt="دراعة زرقاء على الموديل" loading="lazy" />
-          <img className="lb-b" src="/images/model-white.jpg" alt="دراعة بيضاء على الموديل" loading="lazy" />
-          <img className="lb-c" src="/images/closeup-white-embroidery.jpg" alt="تطريز أبيض عن قرب" loading="lazy" />
+          <img className="lb-a" src="/images/fb/d5.jpg" alt="دراعة الجزيرة زرقاء بدسية ذهبية" loading="lazy" />
+          <img className="lb-b" src="/images/alfadl/white-gold-c.jpg" alt="دراعة بيضاء بدسية ذهبية" loading="lazy" />
+          <img className="lb-c" src="/images/alfadl/white-gold-e.jpg" alt="الدسية الذهبية عن قرب" loading="lazy" />
         </div>
       </section>
 
