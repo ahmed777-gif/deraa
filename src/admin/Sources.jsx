@@ -16,7 +16,7 @@ export default function Sources() {
     <>
       <div className="kpis">
         <div className="kpi"><span>طلبات جاءت من تيك توك</span><strong>{rows[0].orders}</strong></div>
-        <div className="kpi"><span>مبيعات البائع الذكي</span><strong>{fmt(agent.revenue)}</strong></div>
+        <div className="kpi"><span>طلبات جاءت من مساعد الجرد</span><strong>{agent.orders}</strong></div>
         <div className="kpi"><span>طلبات انتهت على واتساب</span><strong>{wa}</strong></div>
         <div className="kpi"><span>أفضل مصدر</span><strong>{[...rows].sort((a, b) => b.revenue - a.revenue)[0].label}</strong></div>
       </div>

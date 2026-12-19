@@ -1,117 +1,76 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import Lenis from 'lenis';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useStore, openCart } from '../store';
+import { useStore, openCart, getSource, waLink } from '../store';
 import { SECTIONS } from '../data/products';
 import CartDrawer from './CartDrawer';
-import Intro from './Intro';
-import ChatAgent from './ChatAgent';
-import { getSource } from '../store';
+import Assistant from './Assistant';
 
-gsap.registerPlugin(ScrollTrigger);
-export let lenis = null;
+export const WaIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.200Zm4.500-6.100c-.2-.1-1.500-.700-1.700-.800s-.400-.100-.600.100-.700.800-.800 1-.300.200-.500.100a6.700 6.700 0 0 1-3.300-2.900c-.300-.400.200-.400.700-1.300.100-.200 0-.300 0-.500l-.800-1.800c-.200-.500-.400-.400-.600-.400h-.500a1 1 0 0 0-.700.300 2.900 2.900 0 0 0-.900 2.200 5 5 0 0 0 1.100 2.700 11.500 11.500 0 0 0 4.400 3.900c1.600.700 2.300.700 3.100.600a2.600 2.600 0 0 0 1.700-1.200 2.100 2.100 0 0 0 .200-1.200c-.100-.200-.300-.200-.500-.300Z"/></svg>
+);
 
 export default function Layout({ children }) {
   const { pathname } = useLocation();
   const count = useStore((s) => s.cart.reduce((a, i) => a + i.qty, 0));
-  const storeName = useStore((s) => s.settings.storeName);
-  const curtain = useRef();
+  const s = useStore((st) => st.settings);
   const [menu, setMenu] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const dark = pathname === '/perfumes';
+  const [solid, setSolid] = useState(false);
 
   useEffect(() => {
     getSource();
-    lenis = new Lenis({ duration: 1.15, smoothWheel: true });
-    lenis.on('scroll', (e) => { ScrollTrigger.update(); setScrolled(e.scroll > 40); });
-    const raf = (t) => lenis.raf(t * 1000);
-    gsap.ticker.add(raf);
-    gsap.ticker.lagSmoothing(0);
-    return () => { gsap.ticker.remove(raf); lenis.destroy(); };
+    const on = () => setSolid(scrollY > 24);
+    on(); addEventListener('scroll', on, { passive: true });
+    return () => removeEventListener('scroll', on);
   }, []);
-
-  // cinematic curtain on route change
-  useEffect(() => {
-    setMenu(false);
-    lenis?.scrollTo(0, { immediate: true });
-    const sec = SECTIONS.find((s) => s.path === pathname);
-    const el = curtain.current;
-    el.querySelector('.curtain-title').textContent = sec ? sec.title : '';
-    el.querySelector('.curtain-latin').textContent = sec ? sec.latin : '';
-    const tl = gsap.timeline();
-    tl.set(el, { display: 'flex', yPercent: 0 })
-      .fromTo(el.querySelectorAll('.curtain-title, .curtain-latin'), { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, stagger: 0.08, ease: 'power3.out' })
-      .to(el, { yPercent: -100, duration: 0.9, ease: 'expo.inOut', delay: 0.25 })
-      .set(el, { display: 'none' });
-    setTimeout(() => ScrollTrigger.refresh(), 100);
-    return () => tl.kill();
-  }, [pathname]);
+  useEffect(() => { setMenu(false); }, [pathname]);
 
   return (
-    <div className={`site ${dark ? 'theme-dark' : ''}`}>
-      <Intro />
-      <div className="curtain" ref={curtain}>
-        <div className="curtain-title" />
-        <div className="curtain-latin" />
-      </div>
-      <header className={`nav ${scrolled ? 'nav--solid' : ''}`}>
-        <button className="nav-burger" onClick={() => setMenu(!menu)} aria-label="القائمة"><span /><span /></button>
-        <nav className={`nav-links ${menu ? 'open' : ''}`}>
-          {SECTIONS.map((s) => (
-            <NavLink key={s.key} to={s.path}>{s.title}</NavLink>
-          ))}
-        </nav>
-        <Link to="/" className="logo">
-          <span className="logo-ar">{storeName}</span>
-          <span className="logo-lat">دراعة · MAISON RIM</span>
+    <div className={`site ${pathname === '/perfumes' ? 'on-night' : ''}`}>
+      <a className="skip" href="#main">تخطَّ إلى المحتوى</a>
+      <header className={`nav ${solid || pathname !== '/' ? 'nav--solid' : ''}`}>
+        <Link to="/" className="logo" aria-label={`${s.storeName}، الصفحة الرئيسية`}>
+          <Star />
+          <span><b>{s.storeName}</b><small>مرصة كبيتال القديمة</small></span>
         </Link>
+        <nav id="nav-links" className={`nav-links ${menu ? 'open' : ''}`} aria-label="الأقسام">
+          {SECTIONS.map((x) => <NavLink key={x.key} to={x.path}>{x.title}</NavLink>)}
+        </nav>
         <div className="nav-actions">
-          <button className="cart-btn" onClick={() => openCart(true)}>
-            السلة <span className="cart-count">{count}</span>
-          </button>
+          <button className="list-btn" onClick={() => openCart(true)} aria-label={`قائمتي، ${count} قطعة`}>قائمتي <span>{count}</span></button>
+          <button className="nav-burger" onClick={() => setMenu(!menu)} aria-label="القائمة" aria-expanded={menu} aria-controls="nav-links"><span /><span /></button>
         </div>
       </header>
-      <main>{children}</main>
-      <Footer />
+      <main id="main">{children}</main>
+      <footer className="footer">
+        <div className="footer-grid">
+          <div>
+            <div className="footer-logo"><Star />{s.storeName}</div>
+            <p>دراعة، نعل، قمصان وعطور. شاهد المتوفر اليوم واتفق مع صاحب المحل مباشرة على الواتساب.</p>
+          </div>
+          <div>
+            <h2>الأقسام</h2>
+            {SECTIONS.map((x) => <Link key={x.key} to={x.path}>{x.title}</Link>)}
+          </div>
+          <div>
+            <h2>العنوان</h2>
+            <p>{s.address}</p>
+            <p className="ltr">+222 {s.whatsapp.slice(3).replace(/(\d\d)(?=\d)/g, '$1 ')}<br />+222 {s.phone2}</p>
+          </div>
+          <div>
+            <h2>تواصل</h2>
+            <a href={waLink(`السلام عليكم ${s.storeName}`, s)} target="_blank" rel="noopener noreferrer">واتساب</a>
+            <a href={s.tiktok} target="_blank" rel="noopener noreferrer">تيك توك</a>
+            <Link to="/admin">لوحة صاحب المحل</Link>
+          </div>
+        </div>
+        <div className="footer-base">© {new Date().getFullYear()} {s.storeName}، نواكشوط. نسخة تجريبية.</div>
+      </footer>
       <CartDrawer />
-      <ChatAgent />
+      <Assistant />
     </div>
   );
 }
 
-function Footer() {
-  const s = useStore((st) => st.settings);
-  return (
-    <footer className="footer">
-      <div className="marquee"><div className="marquee-track">
-        {Array.from({ length: 2 }).map((_, k) => (
-          <span key={k}>توصيل لكل موريتانيا ✦ ادفع ببنكيلي ✦ مصرفي ✦ سداد ✦ قطع منتقاة قطعةً قطعة ✦ خياطة يدوية ✦ </span>
-        ))}
-      </div></div>
-      <div className="footer-grid">
-        <div>
-          <div className="footer-logo">{s.storeName}</div>
-          <p>بيت الأناقة الموريتانية. دراعات مختارة بعناية، عطور نادرة، قمصان وأحذية بلمسة عصرية.</p>
-        </div>
-        <div>
-          <h4>الأقسام</h4>
-          {SECTIONS.map((x) => <Link key={x.key} to={x.path}>{x.title}</Link>)}
-        </div>
-        <div>
-          <h4>الدفع</h4>
-          <div className="pay-badges">
-            {Object.entries(s.payments).filter(([, p]) => p.enabled).map(([k, p]) => <span key={k} className={`pay-badge pay-${k}`}>{p.label}</span>)}
-          </div>
-        </div>
-        <div>
-          <h4>تواصل</h4>
-          <a href={`https://wa.me/${s.whatsapp}`} target="_blank" rel="noreferrer">واتساب</a>
-          <Link to="/admin">لوحة التحكم</Link>
-        </div>
-      </div>
-      <div className="footer-base">© {new Date().getFullYear()} {s.storeName} — نواكشوط، موريتانيا</div>
-    </footer>
-  );
-}
+export const Star = () => (
+  <svg className="star" viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><path d="M32 4l6 13 14-5-5 14 13 6-13 6 5 14-14-5-6 13-6-13-14 5 5-14-13-6 13-6-5-14 14 5z" fill="currentColor" /><circle cx="32" cy="32" r="7" fill="var(--nila-deep)" /></svg>
+);

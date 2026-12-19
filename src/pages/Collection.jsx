@@ -1,150 +1,164 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useStore, fmt, addToCart, orderViaWhatsApp } from '../store';
-const GoldDust = lazy(() => import('../components/GoldDust'));
-import { lenis } from '../components/Layout';
+import { useEffect, useMemo, useState } from 'react';
+import { useStore, inStock, priceLabel, addToCart, orderViaWhatsApp } from '../store';
+import { SECTIONS } from '../data/products';
 import { PERFUME } from '../data/perfumeProfiles';
+import { splitNotes, isIcy, Glyph } from '../data/notes';
+import { WaIcon } from '../components/Layout';
 
-gsap.registerPlugin(ScrollTrigger);
+const LAYERS = [
+  ['top', 'القمة', 'أول ما تشمه، في الدقائق الأولى'],
+  ['heart', 'القلب', 'يظهر بعد ربع ساعة ويبقى ساعات'],
+  ['base', 'القاعدة', 'ما يبقى على الثوب إلى آخر اليوم'],
+];
 
-const CONF = {
-  perfume: {
-    eyebrow: 'Parfums · عطور', title: 'ابحث عن', em: 'أثرك.', lede: 'عطور النيش النادرة وكلاسيكيات المصممين — لكل مزاج عطر، ولكل عطر حكاية.',
-    options: { label: 'الحجم', values: ['100 مل'] }, cls: 'col-perfume',
-  },
-  shirt: {
-    eyebrow: 'Chemises · قمصان', title: 'قصّة حديثة', em: 'لكل يوم.', lede: 'بولو، أكمام طويلة وقصيرة — قمصان مختارة من أشهر الدور العالمية.',
-    options: { label: 'المقاس', values: ['S', 'M', 'L', 'XL', 'XXL'] }, cls: 'col-shirt',
-  },
-  shoe: {
-    eyebrow: 'Sandales · نعل', title: 'خطوةٌ', em: 'تكمل الهيبة.', lede: 'صنادل وأحذية جلدية ورياضية تليق بالدراعة والقميص معاً.',
-    options: { label: 'المقاس', values: ['40', '41', '42', '43', '44', '45'] }, cls: 'col-shoe',
-  },
-};
+// deterministic scatter so every perfume keeps the same background
+const rnd = (seed) => () => ((seed = (seed * 16807 + 11) % 2147483647) / 2147483647);
 
-export default function Collection({ kind }) {
-  const c = CONF[kind];
-  const all = useStore((s) => s.products);
-  const items = all.filter((p) => p.category === kind);
-  const subs = useMemo(() => ['الكل', ...new Set(items.map((p) => p.sub))], [items]);
-  const [sub, setSub] = useState('الكل');
-  const [quick, setQuick] = useState(null);
-  const root = useRef();
-  const shown = items.filter((p) => sub === 'الكل' || p.sub === sub);
-  const hero = items[0];
-  const signature = items.slice(0, 6);
+export function pyramid(p) {
+  const f = PERFUME[p.srcId];
+  if (!f) return null;
+  return { ...f, top: splitNotes(f.top), heart: splitNotes(f.heart), base: splitNotes(f.base), icy: isIcy(f.family, f.top + f.heart) };
+}
 
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.from('.col-title .mask > span', { yPercent: 110, duration: 1.3, stagger: 0.1, ease: 'expo.out', delay: 0.9 });
-      gsap.from('.col-hero-img', { scale: 0.7, opacity: 0, rotate: kind === 'shoe' ? -14 : 0, duration: 1.8, ease: 'expo.out', delay: 0.9 });
-      gsap.to('.col-hero-img', { yPercent: 25, rotate: kind === 'shoe' ? 10 : 0, ease: 'none', scrollTrigger: { trigger: '.col-hero', start: 'top top', end: 'bottom top', scrub: true } });
-      gsap.to('.col-outline', { xPercent: 30, ease: 'none', scrollTrigger: { trigger: '.col-hero', start: 'top top', end: 'bottom top', scrub: true } });
-      const track = root.current.querySelector('.sig-track');
-      if (track) {
-        const dist = () => track.scrollWidth - window.innerWidth + 80;
-        gsap.to(track, { x: () => dist(), ease: 'none', scrollTrigger: { trigger: '.sig', start: 'top top', end: () => '+=' + dist(), scrub: 1, pin: true, invalidateOnRefresh: true } });
+// The ingredients the perfume is made of, floating behind the bottle: top notes high, base notes low
+function Ingredients({ py, seed, dense }) {
+  const items = useMemo(() => {
+    const r = rnd(seed + 7), out = [];
+    const band = { top: [4, 30], heart: [34, 62], base: [66, 92] };
+    for (const k of ['top', 'heart', 'base']) py[k].forEach((n) => {
+      for (let i = 0; i < (dense ? 3 : 1); i++) {
+        const side = r() < 0.5;
+        out.push({ ...n, x: side ? 2 + r() * 24 : 72 + r() * 24, y: band[k][0] + r() * (band[k][1] - band[k][0]), s: (dense ? 54 : 30) + r() * (dense ? 70 : 26), rot: r() * 360, dur: 7 + r() * 8, far: i === 2 });
       }
-    }, root);
-    return () => ctx.revert();
-  }, [kind]);
-
-  useEffect(() => {
-    gsap.fromTo('.pcard', { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, stagger: 0.04, ease: 'expo.out', clearProps: 'transform' });
-    ScrollTrigger.refresh();
-  }, [sub, kind]);
-
-  const tilt = (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-    gsap.to(e.currentTarget.querySelector('.pcard-img img'), { rotateY: x * 14, rotateX: -y * 14, scale: 1.06, duration: 0.6, ease: 'power3.out' });
-  };
-  const untilt = (e) => gsap.to(e.currentTarget.querySelector('.pcard-img img'), { rotateY: 0, rotateX: 0, scale: 1, duration: 0.8, ease: 'expo.out' });
-
+    });
+    if (py.icy) for (let i = 0; i < (dense ? 7 : 3); i++) out.push({ glyph: 'crystal', color: '#BFE3F5', x: r() * 96, y: r() * 92, s: 26 + r() * 40, rot: r() * 60, dur: 9 + r() * 6, far: i % 2 });
+    return out;
+  }, [seed, dense]);
   return (
-    <div className={`collection ${c.cls}`} ref={root}>
-      <section className="col-hero">
-        {kind === 'perfume' && <Suspense fallback={null}><GoldDust /></Suspense>}
-        <div className="col-outline">{c.eyebrow.split(' · ')[0]} {c.eyebrow.split(' · ')[0]}</div>
-        <div className="col-hero-copy">
-          <p className="eyebrow">{c.eyebrow}</p>
-          <h1 className="col-title display"><span className="mask"><span>{c.title}</span></span><br /><span className="mask"><span><em>{c.em}</em></span></span></h1>
-          <p className="lede">{c.lede}</p>
-        </div>
-        {hero && <img className="col-hero-img" src={hero.image} alt="" />}
-      </section>
-
-      {signature.length > 3 && (
-        <section className="sig">
-          <div className="sig-head"><p className="eyebrow">التوقيعات</p><h2 className="display">الأكثر طلباً</h2></div>
-          <div className="sig-track">
-            {signature.map((p, i) => (
-              <button key={p.id} className="sig-card" onClick={() => setQuick(p)}>
-                <span className="sig-num">0{i + 1}</span>
-                <img src={p.image} alt="" />
-                <div className="sig-name">{p.name}</div>
-                <div className="sig-price">{fmt(p.price)}</div>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="col-grid-wrap">
-        <div className="filters">
-          {subs.map((s) => <button key={s} className={`chip ${sub === s ? 'on' : ''}`} onClick={() => setSub(s)}>{s}</button>)}
-          <span className="muted small">{shown.length} منتج</span>
-        </div>
-        <div className="col-grid">
-          {shown.map((p) => (
-            <button key={p.id} className="pcard" onMouseMove={tilt} onMouseLeave={untilt} onClick={() => setQuick(p)}>
-              <div className="pcard-img"><img src={p.image} alt={p.name} loading="lazy" /></div>
-              <div className="pcard-sub">{p.sub}</div>
-              <div className="pcard-name">{p.name}</div>
-              <div className="pcard-price">{fmt(p.price)}</div>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {quick && <QuickView p={quick} opt={c.options} onClose={() => setQuick(null)} />}
+    <div className="ingredients" aria-hidden="true">
+      {items.map((n, i) => (
+        <span key={i} className={n.far ? 'far' : ''} style={{ insetInlineStart: `${n.x}%`, top: `${n.y}%`, '--r': `${n.rot}deg`, animationDuration: `${n.dur}s` }}>
+          <Glyph g={n.glyph} c={n.color} size={n.s} />
+        </span>
+      ))}
     </div>
   );
 }
 
-function QuickView({ p, opt, onClose }) {
-  const [v, setV] = useState(opt.values[Math.min(2, opt.values.length - 1)]);
-  const ref = useRef();
+function PerfumeSheet({ p, onClose }) {
+  const settings = useStore((s) => s.settings);
+  const py = pyramid(p);
   useEffect(() => {
-    lenis?.stop();
-    gsap.fromTo(ref.current, { opacity: 0 }, { opacity: 1, duration: 0.4 });
-    gsap.fromTo(ref.current.querySelector('.qv-card'), { y: 80, scale: 0.96 }, { y: 0, scale: 1, duration: 0.9, ease: 'expo.out' });
-    gsap.fromTo(ref.current.querySelector('.qv-img img'), { rotateY: -90, opacity: 0 }, { rotateY: 0, opacity: 1, duration: 1.2, ease: 'expo.out', delay: 0.1 });
-    return () => lenis?.start();
-  }, [p]);
+    const esc = (e) => e.key === 'Escape' && onClose();
+    addEventListener('keydown', esc); document.body.style.overflow = 'hidden';
+    return () => { removeEventListener('keydown', esc); document.body.style.overflow = ''; };
+  }, []);
+  const tint = py?.top[0]?.color || '#3F5EB8';
   return (
-    <div className="qv" ref={ref} onClick={onClose} data-lenis-prevent>
-      <div className="qv-card" onClick={(e) => e.stopPropagation()}>
-        <button className="x qv-x" onClick={onClose}>✕</button>
-        <div className="qv-img"><img src={p.image} alt={p.name} /></div>
-        <div className="qv-info">
-          <p className="eyebrow">{p.sub}</p>
-          <h3>{p.name}</h3>
-          <div className="dd-price">{fmt(p.price)}</div>
-          {PERFUME[p.srcId] && (() => { const f = PERFUME[p.srcId]; return (
-            <div className="qv-perf">
-              <div className="muted small">{f.house} · {f.origin}</div>
-              <div className="qv-notes"><span>الافتتاحية<b>{f.top}</b></span><span>القلب<b>{f.heart}</b></span><span>القاعدة<b>{f.base}</b></span></div>
-              <p className="qv-memory">“{f.memory}”</p>
-            </div>); })()}
-          <div className="dd-label">{opt.label}</div>
-          <div className="chips">{opt.values.map((x) => <button key={x} className={`chip ${v === x ? 'on' : ''}`} onClick={() => setV(x)}>{x}</button>)}</div>
-          <button className="btn btn-gold w100" onClick={() => { addToCart(p, { [opt.label]: v }); onClose(); }}>أضف إلى السلة</button>
-          <button className="btn btn-wa w100" onClick={() => orderViaWhatsApp([{ id: p.id, name: p.name, image: p.image, price: p.price, opts: { [opt.label]: v } }])}>اطلب عبر واتساب</button>
-          <p className="muted small">توصيل لكل موريتانيا · الدفع ببنكيلي، مصرفي، سداد</p>
+    <div className="sheet sheet-perfume" role="dialog" aria-modal="true" aria-label={p.name}>
+      <button className="x sheet-x" onClick={onClose} aria-label="إغلاق">✕</button>
+      <div className="sheet-stage scent" style={{ '--tint': tint }}>
+        {py && <Ingredients py={py} seed={Number(p.srcId) || 3} dense />}
+        <img className="bottle" src={p.image} alt={p.name} />
+        {py && <span className="family">{py.family}</span>}
+      </div>
+      <div className="sheet-info">
+        <h2>{p.name}</h2>
+        {py ? (
+          <>
+            <p className="lede">{py.house} · {py.origin}</p>
+            <h3>ممَّ يتكون هذا العطر</h3>
+            {LAYERS.map(([k, t, d]) => (
+              <section key={k} className="layer">
+                <header><b>{t}</b><small>{d}</small></header>
+                <ul>{py[k].map((n) => <li key={n.name}><Glyph g={n.glyph} c={n.color} size={38} /><div><b>{n.name}</b><span>{n.desc}</span></div></li>)}</ul>
+              </section>
+            ))}
+            {py.icy && <p className="explain">❄ بلورات الثلج في الخلفية تعني أن العطر بارد ومنعش، يناسب الحر.</p>}
+            <dl className="specs">
+              <div><dt>ماذا ستتذكر</dt><dd>{py.memory}</dd></div>
+              <div><dt>متى تلبسه</dt><dd>{py.when}</dd></div>
+            </dl>
+          </>
+        ) : <p className="lede">اسأل صاحب المحل عن مكونات هذا العطر.</p>}
+        <div className="price-row"><span>السعر</span><b>{priceLabel(p, settings)}</b></div>
+        <button className="btn btn-wa w100" onClick={() => orderViaWhatsApp([p])}><WaIcon /> اسأل عن السعر واطلب</button>
+        <button className="btn btn-line w100" onClick={() => { addToCart(p); onClose(); }}>أضفه إلى قائمتي</button>
+      </div>
+    </div>
+  );
+}
+
+function ItemSheet({ p, onClose }) {
+  const settings = useStore((s) => s.settings);
+  const [i, setI] = useState(0);
+  const g = p.gallery?.length ? p.gallery : [p.image];
+  useEffect(() => {
+    const esc = (e) => e.key === 'Escape' && onClose();
+    addEventListener('keydown', esc); document.body.style.overflow = 'hidden';
+    return () => { removeEventListener('keydown', esc); document.body.style.overflow = ''; };
+  }, []);
+  return (
+    <div className="sheet" role="dialog" aria-modal="true" aria-label={p.name}>
+      <button className="x sheet-x" onClick={onClose} aria-label="إغلاق">✕</button>
+      <div className="sheet-stage">
+        <div className="photos">
+          <img src={g[i]} alt={p.name} />
+          {g.length > 1 && <div className="thumbs">{g.map((x, k) => <button key={x} className={k === i ? 'on' : ''} onClick={() => setI(k)} aria-label={`صورة ${k + 1}`}><img src={x} alt="" /></button>)}</div>}
         </div>
       </div>
+      <div className="sheet-info">
+        <h2>{p.name}</h2>
+        <dl className="specs">
+          <div><dt>النوع</dt><dd>{p.sub}</dd></div>
+          <div><dt>الحالة</dt><dd className={inStock(p) ? 'ok' : 'bad'}>{inStock(p) ? 'متوفر في المحل' : 'نفد حالياً'}</dd></div>
+        </dl>
+        <div className="price-row"><span>السعر</span><b>{priceLabel(p, settings)}</b></div>
+        <button className="btn btn-wa w100" onClick={() => orderViaWhatsApp([p])}><WaIcon /> اسأل عن السعر والمقاس</button>
+        <button className="btn btn-line w100" onClick={() => { addToCart(p); onClose(); }}>أضفه إلى قائمتي</button>
+      </div>
+    </div>
+  );
+}
+
+export default function Collection({ kind }) {
+  const sec = SECTIONS.find((s) => s.key === kind);
+  const settings = useStore((s) => s.settings);
+  const all = useStore((s) => s.products).filter((p) => p.category === kind);
+  const subs = [...new Set(all.map((p) => p.sub))];
+  const [sub, setSub] = useState('all');
+  const [open, setOpen] = useState(null);
+  useEffect(() => { setSub('all'); setOpen(null); }, [kind]);
+  const list = all.filter((p) => sub === 'all' || p.sub === sub);
+  const perfume = kind === 'perfume';
+  return (
+    <div className={perfume ? 'night' : ''}>
+      <section className="page-head">
+        <p className="eyebrow">{all.filter(inStock).length} متوفر اليوم</p>
+        <h1>{sec.title}</h1>
+        <p className="lede">{perfume ? 'خلف كل عطر ترى ما صُنع منه: الثمار والأعشاب والأخشاب. اضغط على العطر لتقرأ شرح كل مكوّن.' : 'اضغط على القطعة لتسأل عن السعر والمقاس مباشرة.'}</p>
+        <div className="chips" role="group" aria-label="النوع">
+          <button className={`chip ${sub === 'all' ? 'on' : ''}`} aria-pressed={sub === 'all'} onClick={() => setSub('all')}>الكل</button>
+          {subs.map((x) => <button key={x} className={`chip ${sub === x ? 'on' : ''}`} aria-pressed={sub === x} onClick={() => setSub(x)}>{x}</button>)}
+        </div>
+      </section>
+      <section className={`grid ${perfume ? 'grid-perfume' : ''}`}>
+        {list.map((p) => {
+          const py = perfume ? pyramid(p) : null;
+          return (
+            <button key={p.id} className={`card ${inStock(p) ? '' : 'out'}`} onClick={() => setOpen(p)} style={py ? { '--tint': py.top[0]?.color } : undefined}>
+              <span className="card-img">
+                {py && <Ingredients py={py} seed={Number(p.srcId) || 3} />}
+                <img src={p.image} alt={p.name} loading="lazy" />
+              </span>
+              <b>{p.name}</b>
+              <small>{py ? py.family : p.sub}</small>
+              <em>{inStock(p) ? priceLabel(p, settings) : 'نفد حالياً'}</em>
+            </button>
+          );
+        })}
+      </section>
+      {open && (perfume ? <PerfumeSheet p={open} onClose={() => setOpen(null)} /> : <ItemSheet p={open} onClose={() => setOpen(null)} />)}
     </div>
   );
 }

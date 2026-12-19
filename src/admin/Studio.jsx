@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore, fmt } from '../store';
-import { contentFor } from '../data/content';
+import { contentFor, setShowPrices } from '../data/content';
 import { PERFUME } from '../data/perfumeProfiles';
 
 // Content studio: 12+ post ideas per product (different hooks), a 9:16 reel built in the browser, captions with tracked links.
@@ -13,11 +13,13 @@ const sameOrigin = (u) => u && (u.startsWith('/') || u.startsWith('data:') || u.
 export default function Studio() {
   const all = useStore((s) => s.products);
   const storeName = useStore((s) => s.settings.storeName);
+  const showPrices = useStore((s) => s.settings.showPrices);
+  setShowPrices(showPrices);
   const [cat, setCat] = useState('daraa');
   const list = all.filter((p) => p.category === cat);
   const [pid, setPid] = useState(null);
   const p = list.find((x) => x.id === pid) || list[0];
-  const ideas = useMemo(() => contentFor(p, storeName), [p, storeName]);
+  const ideas = useMemo(() => contentFor(p, storeName), [p, storeName, showPrices]);
   const [ideaId, setIdeaId] = useState(null);
   const idea = ideas.find((i) => i.id === ideaId) || ideas[0];
   const [rec, setRec] = useState(null);
@@ -71,11 +73,11 @@ export default function Studio() {
     } else {
       x.globalAlpha = appear(2.6); x.strokeStyle = '#d6b16f55'; x.lineWidth = 2;
       x.beginPath(); x.roundRect(60, 140, W - 120, H * 0.55, [220, 220, 20, 20]); x.stroke();
-      x.fillStyle = '#d6b16f'; x.font = 'italic 64px "Cormorant Garamond", serif';
+      x.fillStyle = '#d6b16f'; x.font = 'italic 64px Alexandria, sans-serif';
       x.fillText(PERFUME[p.srcId]?.house || CATS[cat], W / 2, 140 + H * 0.3);
     }
     x.globalAlpha = 1;
-    x.fillStyle = '#d6b16f'; x.font = 'italic 44px "Cormorant Garamond", serif'; x.fillText(storeName, W / 2, 82);
+    x.fillStyle = '#d6b16f'; x.font = 'italic 44px Alexandria, sans-serif'; x.fillText(storeName, W / 2, 82);
     x.globalAlpha = appear(3); x.fillStyle = '#fff'; x.font = '42px Amiri, serif';
     wrap(x, p.short || p.name.replace(/^عطر /, ''), W - 60).slice(0, 2).forEach((l, i) => x.fillText(l, W / 2, H * 0.6 + 190 + i * 48));
     x.globalAlpha = appear(3.6); x.fillStyle = '#e9dcc4'; x.font = '24px "IBM Plex Sans Arabic", sans-serif';
@@ -111,7 +113,7 @@ export default function Studio() {
       <div className="studio">
         <div className="card studio-left">
           <h3>1. اختر المنتج</h3>
-          <div className="studio-picks" data-lenis-prevent>
+          <div className="studio-picks">
             {list.map((x) => (
               <button key={x.id} className={x.id === p?.id ? 'on' : ''} onClick={() => { setPid(x.id); setIdeaId(null); }}><img src={x.image} alt="" /><span>{x.short || x.name}</span></button>
             ))}
@@ -137,7 +139,7 @@ export default function Studio() {
         <div className="studio-right">
           <div className="studio-phone"><canvas ref={canvas} width={W} height={H} /></div>
           <button className="abtn primary w100" onClick={record} disabled={busy}>{busy ? `جاري التسجيل (${DUR} ثوانٍ)…` : 'صنع فيديو ريلز 9:16'}</button>
-          {rec && <a className="abtn w100" href={rec.url} download={`deraa-${p.srcId || p.id}-${idea.id}.${rec.ext}`}>⬇ تحميل الفيديو ({rec.ext.toUpperCase()})</a>}
+          {rec && <a className="abtn w100" href={rec.url} download={`alfadl-${p.srcId || p.id}-${idea.id}.${rec.ext}`}>⬇ تحميل الفيديو ({rec.ext.toUpperCase()})</a>}
           {!photos.length && <p className="muted small">صور هذا المنتج من متجر خارجي، فالفيديو يستخدم تصميماً نصياً. ارفع صوره في صفحة المنتج ليظهر فيها.</p>}
         </div>
       </div>

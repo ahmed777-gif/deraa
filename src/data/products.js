@@ -1,56 +1,47 @@
-// Seed catalog — sourced from Classy Men RIM (classymenrim.com). Prices in MRU.
+// Catalog for حانوت الفضل. Daraa, the polo and the sandals come from the shop's own TikTok videos (@boutiquealva8el).
+// Perfumes and the remaining shirts/shoes are demo stock (Classy Men RIM catalogue) until the shop's own stock is photographed.
+// Prices are internal demo values: the public site shows them only when the merchant turns "show prices" on.
 export const IMG = (id, v, size = 1024) =>
   `https://classymenrim.com/api/v1/catalog/media/product/${id}?v=${v}&size=${size}`;
-
-// Pocket embroidery (دسية) motifs offered for every daraa
-export const DESSIA = [
-  { id: 'arsh', name: 'العرش', note: 'تطريز ملكي كثيف يغطي الجيب والصدر، الأكثر فخامة.' },
-  { id: 'mouqaddam', name: 'المقدم', note: 'نقشة كلاسيكية متوازنة على الجيب الأمامي.' },
-  { id: 'dollar', name: 'الدولار', note: 'زخارف دائرية متكررة بلمعة الخيط الحريري.' },
-  { id: 'khomeini', name: 'الخميني', note: 'تطريز هادئ بخطوط مستقيمة، للأناقة الرسمية.' },
-  { id: 'petitbois', name: 'بتي بوا', note: 'نقشة دقيقة خفيفة، مناسبة للاستعمال اليومي.' },
-  { id: 'fer', name: 'فير', note: 'تطريز عصري جريء بزوايا هندسية.' },
-];
+const A = (n) => `/images/alfadl/${n}.jpg`;
 
 export const STITCH = {
-  'دوبل8': 'خياطة دوبل 8: غرزة مزدوجة متينة على شكل رقم 8، تعطي حواف بارزة وتدوم طويلاً.',
-  'فلوراية': 'خياطة فلوراية: تطريز زهري ناعم يتبع حواف الجيب والرقبة بخيط لامع.',
+  'خياطة اليد': 'خياطة اليد: كل غرزة بالإبرة، تطريز أكثف وأبرز ويعيش سنوات.',
+  'خياطة الماكينة': 'خياطة الماكينة: غرزة منتظمة ونظيفة وسعر أخف.',
+};
+export const DARAA_SIZES = ['8', '8.5', '9', '9.5', '10'];
+
+// fabric: colour of the bazin; thread: colour of the embroidery. Both drive the 3D model.
+export const FABRICS = {
+  white: { label: 'أبيض', hex: '#dfe5f1' },
+  blue: { label: 'أزرق', hex: '#4867c3' },
+};
+export const THREADS = {
+  gold: { label: 'ذهبي', hex: '#a8761f' },
+  silver: { label: 'فضي', hex: '#9aa5a2' },
+  tonal: { label: 'بلون القماش', hex: '' },
 };
 
-// size -> price for daraa (from store variants)
-export const DARAA_SIZES = [
-  { size: '8', delta: 0 },
-  { size: '8.5', delta: 1100 },
-  { size: '9.5', delta: 1400 },
-  { size: '10', delta: 2000 },
-];
-
-const BLUE = ['/images/model-blue-full.jpg', '/images/model-blue-half.jpg', '/images/closeup-blue-embroidery.jpg', '/images/mannequin-blue.jpg'];
-const WHITE = ['/images/model-white.jpg', '/images/closeup-white-embroidery.jpg', '/images/closeup-white-mannequin.jpg'];
-export const PHOTOS = { BLUE, WHITE };
-
-const d = (id, v, fabric, shade, stitch, price, color, tone) => ({
-  id: `d${id}`, srcId: id, category: 'daraa',
-  name: `دراعة ${fabric} ${shade} — خياطة ${stitch}`,
-  short: `${fabric} ${shade}`,
-  fabric, shade, stitch, price, color, tone,
-  image: IMG(id, v), modelImage: '', frames: [], stock: 12,
-  gallery: shade === 'أبيض' ? WHITE : shade === 'فونصي' ? [BLUE[2], BLUE[3]] : BLUE,
+const d = (id, type, fabric, thread, stitch, price, images, extra = {}) => ({
+  id: `d-${id}`, srcId: id, category: 'daraa', type,
+  name: `دراعة ${type}`, short: `دراعة ${type}`,
+  fabric, thread, stitch, shade: FABRICS[fabric].label, color: FABRICS[fabric].label,
+  tone: fabric === 'blue' ? '#3f5eb8' : '#22357a',
+  price, image: images[0], gallery: images, stock: 6, ...extra,
 });
 
 export const DARAA = [
-  d(634, '61bcd12dfb32', 'أزبي سيكة', 'بلاه', 'فلوراية', 9500, 'أزرق نيلي', '#2c4f8f'),
-  d(991, '13d9c7698892', 'أزبي سيكة', 'وسط', 'دوبل8', 9000, 'أزرق سماوي', '#4f7fc4'),
-  d(430, 'bdaf16d73e49', 'أزبي', 'أبيض', 'فلوراية', 7200, 'أبيض ناصع', '#d9d4c7'),
-  d(993, '4e27d74c77d0', 'أزبي سيكة', 'فونصي', 'دوبل8', 8500, 'داكن', '#1d2a4a'),
-  d(518, '5b6f542101cc', 'أزبي سيكة', 'وسط', 'فلوراية', 9000, 'أزرق سماوي', '#4f7fc4'),
-  d(432, '84cba7247fe1', 'أزبي', 'أبيض', 'دوبل8', 7200, 'أبيض ناصع', '#d9d4c7'),
-  d(988, '328e09f9bb2f', 'أزبي سيكة', 'بلاه', 'دوبل8', 9500, 'أزرق نيلي', '#2c4f8f'),
-  d(519, '0df3552bfcd5', 'أزبي سيكة', 'فونصي', 'فلوراية', 8500, 'داكن', '#1d2a4a'),
+  d('jawad', 'الجواد', 'white', 'silver', 'خياطة الماكينة', 9000, [A('jawad'), A('jawad-top')], { views: 3790, badge: 'الأكثر مشاهدة', note: 'بزان أبيض بتطريز فضي هادئ. أكثر فيديو شوهد في صفحة المحل.' }),
+  d('ezbi-yad', 'ازبي خياطة اليد', 'white', 'gold', 'خياطة اليد', 12500, [A('white-gold-c'), A('white-gold-d'), A('white-gold-e')], { views: 2673, badge: 'خياطة اليد', note: 'ازبي أبيض وتطريز ذهبي كثيف مخيط باليد غرزة غرزة.' }),
+  d('ezbi-blue', 'ازبي', 'blue', 'gold', 'خياطة الماكينة', 9500, [A('blue-gold-b'), A('blue-gold-a'), A('blue-folded')], { note: 'ازبي أزرق لامع ودسية ذهبية على الجيب.' }),
+  d('guiznir', 'كزنير', 'white', 'gold', 'خياطة الماكينة', 8500, [A('white-gold-a'), A('white-gold-b')], { views: 1755, note: 'كزنير أبيض بإطار ذهبي عريض حول الجيب، مع سروالها.' }),
+  d('fosniger', 'فوسنيگر', 'blue', 'tonal', 'خياطة الماكينة', 8000, [A('blue-stack'), A('bazin-blue')], { views: 1068, note: 'فوسنيگر أزرق بنقشة البزان الظاهرة ولمعة قوية.' }),
+  d('original', 'اورجينال', 'white', 'tonal', 'خياطة الماكينة', 7500, [A('white-tonal')], { note: 'أبيض على أبيض: تطريز بلون القماش للأناقة الهادئة.' }),
+  d('excellence', 'اكسلانص', 'blue', 'gold', 'خياطة اليد', 11000, [A('blue-gold-a'), A('blue-gold-b')], { note: 'اكسلانص أزرق وتطريز ذهبي باليد.' }),
 ];
 
 const p = (category, sub) => ([id, name, price, v]) => ({
-  id: `${category[0]}${id}`, srcId: id, category, sub, name, price, image: IMG(id, v), stock: 8,
+  id: `${category[0]}${id}`, srcId: id, category, sub, name, price, image: IMG(id, v), stock: 8, demo: true,
 });
 
 export const PERFUMES = [
@@ -124,11 +115,18 @@ export const SHOES = [
   ].map(p('shoe', 'رياضي')),
 ];
 
-export const SEED = [...DARAA, ...PERFUMES, ...SHIRTS, ...SHOES];
+
+// The shop's own non-daraa items seen in its videos
+const OWN = [
+  { id: 's-polo3', srcId: 'polo3', category: 'shirt', sub: 'بولو', name: 'قميص بولو ثلاثي الألوان', price: 1500, image: A('polo'), stock: 5 },
+  { id: 'h-amod', srcId: 'amod', category: 'shoe', sub: 'نعل', name: 'نعل بوكس أسود AMOD', price: 1800, image: A('sandal-a'), gallery: [A('sandal-a'), A('sandal-b')], stock: 7 },
+];
+
+export const SEED = [...DARAA, ...PERFUMES, OWN[0], ...SHIRTS, OWN[1], ...SHOES];
 
 export const SECTIONS = [
-  { key: 'daraa', path: '/daraa', title: 'الدراعة', latin: 'Daraa', tag: 'سيدة الأناقة الموريتانية' },
-  { key: 'perfume', path: '/perfumes', title: 'العطور', latin: 'Parfums', tag: 'أثرٌ يبقى بعد رحيلك' },
-  { key: 'shirt', path: '/shirts', title: 'القمصان', latin: 'Chemises', tag: 'قصّة حديثة لكل يوم' },
-  { key: 'shoe', path: '/sandals', title: 'النعل', latin: 'Sandales', tag: 'خطوةٌ تكمل الهيبة' },
+  { key: 'daraa', path: '/daraa', title: 'الدراعة', tag: 'ازبي، كزنير، الجواد، خياطة اليد' },
+  { key: 'perfume', path: '/perfumes', title: 'العطور', tag: 'كل عطر ومكوناته' },
+  { key: 'shirt', path: '/shirts', title: 'القمصان', tag: 'بولو وأكمام طويلة' },
+  { key: 'shoe', path: '/sandals', title: 'النعل', tag: 'بوكسات ونعايل جلد' },
 ];

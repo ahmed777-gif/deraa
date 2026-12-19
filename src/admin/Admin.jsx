@@ -1,38 +1,41 @@
 import { Fragment, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useStore, fmt, STATUSES, updateOrder, updateProduct, addProduct, removeProduct, updateSettings, resetDemo } from '../store';
+import { useStore, fmt, inStock, STATUSES, updateOrder, updateProduct, addProduct, removeProduct, updateSettings, resetDemo } from '../store';
 import Studio from './Studio';
 import Sources from './Sources';
 import './admin.css';
+import '../styles.css';
+import { FABRICS, THREADS, STITCH } from '../data/products';
 
 const CAT = { daraa: 'دراعة', perfume: 'عطر', shirt: 'قميص', shoe: 'نعل' };
 
 export default function Admin() {
   const pin = useStore((s) => s.settings.adminPin);
   const [ok, setOk] = useState(sessionStorage.getItem('adm') === '1');
-  const [tab, setTab] = useState('dash');
+  const [tab, setTab] = useState('stock');
   const [v, setV] = useState('');
   if (!ok)
     return (
       <div className="adm-login">
         <form onSubmit={(e) => { e.preventDefault(); if (v === pin) { sessionStorage.setItem('adm', '1'); setOk(true); } }}>
-          <h1>لوحة التحكم</h1>
+          <h1>لوحة صاحب المحل</h1>
           <p>أدخل رمز الدخول (النسخة التجريبية: 2026)</p>
           <input type="password" value={v} onChange={(e) => setV(e.target.value)} autoFocus />
           <button className="abtn primary">دخول</button>
         </form>
       </div>
     );
-  const TABS = { dash: 'نظرة عامة', orders: 'الطلبات', sources: 'مصادر الطلبات', studio: 'استوديو المحتوى', products: 'المنتجات', settings: 'الإعدادات' };
+  const TABS = { stock: 'الجرد اليومي', dash: 'نظرة عامة', orders: 'الطلبات', sources: 'مصادر الطلبات', studio: 'استوديو المحتوى', products: 'المنتجات', settings: 'الإعدادات' };
   return (
     <div className="adm">
       <aside className="adm-side">
-        <div className="adm-brand">deraa <small>ADMIN</small></div>
+        <div className="adm-brand">حانوت الفضل <small>لوحة صاحب المحل</small></div>
         {Object.entries(TABS).map(([k, t]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t}</button>)}
         <Link to="/" className="adm-back">← عرض المتجر</Link>
       </aside>
       <main className="adm-main">
         <h1 className="adm-h1">{TABS[tab]}</h1>
+        {tab === 'stock' && <Stock />}
         {tab === 'dash' && <Dash go={setTab} />}
         {tab === 'orders' && <Orders />}
         {tab === 'products' && <Products />}
@@ -73,7 +76,7 @@ function Dash({ go }) {
               const h = (d.v / max) * 160;
               return (
                 <g key={i}>
-                  <rect x={i * 40 + 8} y={170 - h} width="24" height={Math.max(h, 1)} rx="3" fill={d.v ? '#a8803f' : '#e6dfd2'}><title>{fmt(d.v)}</title></rect>
+                  <rect x={i * 40 + 8} y={170 - h} width="24" height={Math.max(h, 1)} rx="3" fill={d.v ? '#3f5eb8' : '#dce6f8'}><title>{fmt(d.v)}</title></rect>
                   <text x={i * 40 + 20} y="190" textAnchor="middle">{d.label}</text>
                 </g>
               );
@@ -88,6 +91,36 @@ function Dash({ go }) {
         </div>
       </div>
       <div className="card"><h3>أحدث الطلبات</h3><OrderTable orders={orders.slice(0, 5)} /></div>
+    </>
+  );
+}
+
+// الجرد اليومي: one tap per product. What is marked available is what the site and the assistant show.
+function Stock() {
+  const products = useStore((s) => s.products);
+  const [cat, setCat] = useState('daraa');
+  const list = products.filter((p) => p.category === cat);
+  const left = (k) => products.filter((p) => p.category === k && inStock(p)).length;
+  return (
+    <>
+      <p className="adm-lede">اضغط «متوفر» أو «نافد» لكل قطعة. الموقع ومساعد الجرد يعرضان للزبون المتوفر فقط.</p>
+      <div className="achips">
+        {Object.entries(CAT).map(([k, t]) => <button key={k} className={cat === k ? 'on' : ''} onClick={() => setCat(k)}>{t} ({left(k)} متوفر)</button>)}
+      </div>
+      <div className="stock">
+        {list.map((p) => (
+          <div key={p.id} className={`stock-row ${inStock(p) ? '' : 'off'}`}>
+            <img src={p.image} alt="" loading="lazy" />
+            <b>{p.name}</b>
+            <div className="stock-qty">
+              <button onClick={() => updateProduct(p.id, { stock: Math.max(0, (p.stock || 0) - 1) })} aria-label="أنقص">−</button>
+              <span>{p.stock || 0}</span>
+              <button onClick={() => updateProduct(p.id, { stock: (p.stock || 0) + 1 })} aria-label="زد">+</button>
+            </div>
+            <button className={`stock-toggle ${inStock(p) ? 'on' : ''}`} onClick={() => updateProduct(p.id, { stock: inStock(p) ? 0 : 1 })}>{inStock(p) ? 'متوفر' : 'نافد'}</button>
+          </div>
+        ))}
+      </div>
     </>
   );
 }
@@ -154,7 +187,7 @@ function Products() {
     <>
       <div className="achips">
         {Object.entries(CAT).map(([k, t]) => <button key={k} className={cat === k ? 'on' : ''} onClick={() => setCat(k)}>{t} ({products.filter((p) => p.category === k).length})</button>)}
-        <button className="abtn primary" onClick={() => setEdit({ id: 'n' + Date.now(), category: cat, name: '', price: 0, image: '', stock: 1, sub: '', isNew: true, gallery: [], frames: [] })}>+ منتج جديد</button>
+        <button className="abtn primary" onClick={() => setEdit({ id: 'n' + Date.now(), category: cat, name: '', price: 0, image: '', stock: 1, sub: '', isNew: true, gallery: [] })}>+ منتج جديد</button>
       </div>
       <div className="pgrid">
         {list.map((p) => (
@@ -171,12 +204,12 @@ function Products() {
 }
 
 function ProductEditor({ p, onClose }) {
-  const [f, setF] = useState({ ...p, galleryText: (p.gallery || []).join('\n'), framesText: (p.frames || []).join('\n') });
+  const [f, setF] = useState({ ...p, galleryText: (p.gallery || []).join('\n') });
   const up = (k, num) => (e) => setF({ ...f, [k]: num ? Number(e.target.value) : e.target.value });
   const save = () => {
-    const { galleryText, framesText, isNew, ...rest } = f;
-    const out = { ...rest, gallery: galleryText.split('\n').map((x) => x.trim()).filter(Boolean), frames: framesText.split('\n').map((x) => x.trim()).filter(Boolean) };
-    if (out.category === 'daraa') out.short = out.short || out.name;
+    const { galleryText, isNew, ...rest } = f;
+    const out = { ...rest, gallery: galleryText.split('\n').map((x) => x.trim()).filter(Boolean) };
+    if (out.category === 'daraa') { out.fabric = out.fabric || 'white'; out.thread = out.thread || 'gold'; out.stitch = out.stitch || 'خياطة الماكينة'; out.shade = FABRICS[out.fabric].label; out.short = out.short || out.name; if (!out.gallery.length) out.gallery = [out.image]; }
     isNew ? addProduct(out) : updateProduct(p.id, out);
     onClose();
   };
@@ -195,23 +228,20 @@ function ProductEditor({ p, onClose }) {
           {f.category !== 'daraa' && <label>الفئة الفرعية<input value={f.sub || ''} onChange={up('sub')} placeholder="بولو، نيش، صندل…" /></label>}
           {f.category === 'daraa' && (
             <>
-              <label>الاسم المختصر<input value={f.short || ''} onChange={up('short')} /></label>
-              <label>الخنط<input value={f.fabric || ''} onChange={up('fabric')} /></label>
-              <label>الدرجة<input value={f.shade || ''} onChange={up('shade')} /></label>
-              <label>الخياطة<select value={f.stitch || 'دوبل8'} onChange={up('stitch')}><option>دوبل8</option><option>فلوراية</option></select></label>
-              <label>اللون<input value={f.color || ''} onChange={up('color')} /></label>
-              <label>لون الإضاءة<input type="color" value={f.tone || '#2c4f8f'} onChange={up('tone')} /></label>
+              <label>النوع (ازبي، كزنير…)<input value={f.type || ''} onChange={(e) => setF({ ...f, type: e.target.value, name: `دراعة ${e.target.value}`, short: `دراعة ${e.target.value}` })} /></label>
+              <label>لون القماش<select value={f.fabric || 'white'} onChange={(e) => setF({ ...f, fabric: e.target.value, shade: FABRICS[e.target.value].label })}>{Object.entries(FABRICS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></label>
+              <label>لون التطريز<select value={f.thread || 'gold'} onChange={up('thread')}>{Object.entries(THREADS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></label>
+              <label>الخياطة<select value={f.stitch || 'خياطة الماكينة'} onChange={up('stitch')}>{Object.keys(STITCH).map((k) => <option key={k}>{k}</option>)}</select></label>
+              <label className="full">وصف قصير<input value={f.note || ''} onChange={up('note')} /></label>
             </>
           )}
-          <label className="full">الصورة الرئيسية (رابط أو رفع ملف — يُفضّل PNG بخلفية شفافة)
+          <label className="full">الصورة الرئيسية (رابط أو رفع صورة من الهاتف)
             <input value={f.image?.startsWith('data:') ? '(صورة مرفوعة)' : f.image} onChange={up('image')} />
             <input type="file" accept="image/*" onChange={toData('image')} />
           </label>
           {f.category === 'daraa' && (
             <>
-              <label className="full">صورة الموديل في الممشى (اختياري)<input value={f.modelImage?.startsWith('data:') ? '(صورة مرفوعة)' : f.modelImage || ''} onChange={up('modelImage')} /><input type="file" accept="image/*" onChange={toData('modelImage')} /></label>
               <label className="full">صور المعرض (رابط في كل سطر)<textarea rows="3" value={f.galleryText} onChange={up('galleryText')} /></label>
-              <label className="full">إطارات الدوران 360° (رابط لكل إطار بالترتيب — 24 إلى 36 إطاراً)<textarea rows="3" value={f.framesText} onChange={up('framesText')} /></label>
             </>
           )}
         </div>
@@ -236,7 +266,10 @@ function Settings() {
         <label>رقم واتساب (بالرمز الدولي)<input className="ltr" value={s.whatsapp} onChange={(e) => updateSettings({ whatsapp: e.target.value })} /></label>
         <label>التوصيل داخل نواكشوط<input type="number" value={s.delivery.nouakchott} onChange={(e) => updateSettings({ delivery: { ...s.delivery, nouakchott: +e.target.value } })} /></label>
         <label>التوصيل للداخل<input type="number" value={s.delivery.interior} onChange={(e) => updateSettings({ delivery: { ...s.delivery, interior: +e.target.value } })} /></label>
-        <label>أقصى تخفيض يمنحه البائع الذكي (%)<input type="number" value={s.maxDiscount} onChange={(e) => updateSettings({ maxDiscount: +e.target.value })} /></label>
+        <label>رقم الهاتف الثاني<input className="ltr" value={s.phone2} onChange={(e) => updateSettings({ phone2: e.target.value })} /></label>
+        <label className="full">العنوان<input value={s.address} onChange={(e) => updateSettings({ address: e.target.value })} /></label>
+        <label className="full">جملة التوصيل<input value={s.deliveryNote} onChange={(e) => updateSettings({ deliveryNote: e.target.value })} /></label>
+        <label className="chk full"><input type="checkbox" checked={s.showPrices} onChange={(e) => updateSettings({ showPrices: e.target.checked })} /> أظهر الأسعار للزبائن في الموقع (إذا لم تُفعَّل يظهر «السعر عند الطلب»)</label>
         <label>رمز دخول اللوحة<input value={s.adminPin} onChange={(e) => updateSettings({ adminPin: e.target.value })} /></label>
       </div>
       <h3>وسائل الدفع</h3>

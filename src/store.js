@@ -2,17 +2,21 @@ import { useSyncExternalStore } from 'react';
 import { SEED } from './data/products';
 
 // Local data layer (demo). Swap these functions for API calls when the backend is connected.
-const KEY = 'deraa:v2';
+const KEY = 'alfadl:v1';
 const DEFAULT_SETTINGS = {
-  storeName: 'deraa',
-  maxDiscount: 5,
-  whatsapp: '22200000000',
+  storeName: 'حانوت الفضل',
+  address: 'مرصة كبيتال القديمة (سوق كبيتال الأول)، نواكشوط',
+  whatsapp: '22234710358',
+  phone2: '48 81 75 79',
+  tiktok: 'https://www.tiktok.com/@boutiquealva8el',
+  showPrices: false, // the merchant negotiates prices himself; turn on to publish them
+  deliveryNote: 'التوصيل داخل نواكشوط في نفس اليوم، وللداخل عبر وكالات النقل.',
   payments: {
-    bankily: { enabled: true, label: 'بنكيلي', number: '00000000', holder: 'اسم التاجر' },
-    masrvi: { enabled: true, label: 'مصرفي', number: '00000000', holder: 'اسم التاجر' },
-    sedad: { enabled: true, label: 'سداد', number: '00000000', holder: 'اسم التاجر' },
+    bankily: { enabled: true, label: 'بنكيلي', number: '34710358', holder: 'حانوت الفضل' },
+    masrvi: { enabled: true, label: 'مصرفي', number: '', holder: '' },
+    sedad: { enabled: true, label: 'سداد', number: '', holder: '' },
     cod: { enabled: true, label: 'الدفع عند الاستلام', number: '', holder: '' },
-    whatsapp: { enabled: false, label: 'طلب واتساب', number: '', holder: '' },
+    whatsapp: { enabled: true, label: 'طلب واتساب', number: '', holder: '' },
   },
   delivery: { nouakchott: 200, interior: 500 },
   adminPin: '2026',
@@ -45,20 +49,30 @@ export function getSource() {
     return sessionStorage.getItem('src') || (document.referrer.includes('facebook') ? 'facebook' : document.referrer.includes('tiktok') ? 'tiktok' : 'direct');
   } catch { return 'direct'; }
 }
-export const SOURCES = { tiktok: 'تيك توك', facebook: 'فيسبوك', instagram: 'إنستغرام', whatsapp: 'حالة واتساب', agent: 'البائع الذكي', direct: 'مباشر' };
+export const SOURCES = { tiktok: 'تيك توك', facebook: 'فيسبوك', instagram: 'إنستغرام', whatsapp: 'حالة واتساب', agent: 'مساعد الجرد', direct: 'مباشر' };
 
-// WhatsApp-first order: logs the order in the dashboard, then opens the merchant's WhatsApp with the details
+export const inStock = (p) => (p.stock || 0) > 0;
+// Public price label: hidden unless the merchant publishes prices
+export const priceLabel = (p, settings = get().settings, price = p.price) =>
+  settings.showPrices && price ? fmt(price) : 'السعر عند الطلب';
+export const waLink = (text, settings = get().settings) => `https://wa.me/${settings.whatsapp}?text=${encodeURIComponent(text)}`;
+
+// WhatsApp-first order: logs the request in the dashboard, then opens the merchant's WhatsApp with the details.
+// The merchant confirms price and delivery himself in the chat.
 export function orderViaWhatsApp(items, extra = {}) {
   const s = get();
-  const id = 'DR-' + String(1000 + s.orders.length + 1);
-  const subtotal = items.reduce((a, i) => a + i.price * (i.qty || 1), 0);
+  const id = 'F-' + String(1000 + s.orders.length + 1);
+  const subtotal = items.reduce((a, i) => a + (i.price || 0) * (i.qty || 1), 0);
   const order = { id, createdAt: new Date().toISOString(), items: items.map((i) => ({ qty: 1, opts: {}, key: i.id, ...i })), subtotal, delivery: 0,
     name: extra.name || 'زبون واتساب', phone: extra.phone || '', city: extra.city || '', address: '', method: 'whatsapp', txRef: '',
     status: 'pending_payment', channel: 'whatsapp', source: extra.source || getSource() };
   set((st) => ({ orders: [order, ...st.orders] }));
-  const lines = items.map((i) => `• ${i.name}${Object.keys(i.opts || {}).length ? ' (' + Object.entries(i.opts).map(([k, v]) => k + ': ' + v).join('، ') + ')' : ''} — ${i.price} أوقية`);
-  const msg = `السلام عليكم، أريد أن أطلب من ${s.settings.storeName}:\n${lines.join('\n')}\nالمجموع: ${subtotal} أوقية\nرقم الطلب: ${id}`;
-  window.open(`https://wa.me/${s.settings.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
+  const lines = items.map((i) => {
+    const o = Object.entries(i.opts || {}).map(([k, v]) => `${k}: ${v}`).join('، ');
+    return `• ${i.name}${(i.qty || 1) > 1 ? ' × ' + i.qty : ''}${o ? ' (' + o + ')' : ''}`;
+  });
+  const msg = `السلام عليكم ${s.settings.storeName}،\nشفت في الموقع وأريد:\n${lines.join('\n')}\nكم السعر وهل هي متوفرة؟\nرقم الطلب: ${id}`;
+  window.open(waLink(msg, s.settings), '_blank', 'noopener');
   return order;
 }
 
@@ -93,7 +107,7 @@ export const STATUSES = {
 };
 export function placeOrder(data) {
   const s = get();
-  const id = 'DR-' + String(1000 + s.orders.length + 1);
+  const id = 'F-' + String(1000 + s.orders.length + 1);
   const order = {
     id, createdAt: new Date().toISOString(), items: s.cart, subtotal: cartTotal(s.cart),
     status: data.method === 'cod' ? 'confirmed' : 'pending_payment', channel: 'site', source: getSource(), ...data,
@@ -114,10 +128,10 @@ function demoOrders() {
   const m = ['bankily', 'whatsapp', 'bankily', 'masrvi', 'bankily', 'sedad', 'whatsapp', 'bankily', 'masrvi', 'bankily', 'cod', 'sedad', 'bankily', 'cod', 'masrvi', 'bankily'];
   const now = Date.now();
   return names.map((n, i) => {
-    const prod = i % 3 === 2 ? SEED[(i * 7) % SEED.length] : SEED[i % 8];
+    const prod = i % 3 === 2 ? SEED[(i * 7) % SEED.length] : SEED[i % 7];
     const qty = 1 + (i % 2);
     return {
-      id: 'DR-' + (1008 - i), createdAt: new Date(now - i * 86400000 * 0.8).toISOString(),
+      id: 'F-' + (1008 - i), createdAt: new Date(now - i * 86400000 * 0.8).toISOString(),
       name: n, phone: '4' + String(6000000 + i * 1371).slice(0, 7), city: i % 3 ? 'نواكشوط' : 'نواذيبو',
       address: 'تفرغ زينة', method: m[i], txRef: ['cod', 'whatsapp'].includes(m[i]) ? '' : 'TX' + (884210 + i * 37),
       items: [{ key: prod.id, id: prod.id, name: prod.name, image: prod.image, opts: {}, price: prod.price, qty }],

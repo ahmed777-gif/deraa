@@ -1,45 +1,52 @@
-import { useNavigate } from 'react-router-dom';
-import { useStore, useCartOpen, openCart, setQty, cartTotal, fmt, orderViaWhatsApp, set } from '../store';
+import { useEffect } from 'react';
+import { useStore, useCartOpen, openCart, setQty, orderViaWhatsApp, set } from '../store';
+import { WaIcon } from './Layout';
 
+// "قائمتي": the pieces the customer wants to ask about, sent to the merchant in one WhatsApp message
 export default function CartDrawer() {
   const open = useCartOpen();
   const cart = useStore((s) => s.cart);
-  const nav = useNavigate();
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e) => e.key === 'Escape' && openCart(false);
+    addEventListener('keydown', esc);
+    return () => removeEventListener('keydown', esc);
+  }, [open]);
+  const send = () => { orderViaWhatsApp(cart); set(() => ({ cart: [] })); openCart(false); };
   return (
     <>
-      <div className={`drawer-veil ${open ? 'show' : ''}`} onClick={() => openCart(false)} />
-      <aside className={`drawer ${open ? 'open' : ''}`} data-lenis-prevent>
+      <div className={`scrim ${open ? 'open' : ''}`} onClick={() => openCart(false)} />
+      <aside className={`drawer ${open ? 'open' : ''}`} role="dialog" aria-modal="true" aria-label="قائمتي" inert={!open}>
         <div className="drawer-head">
-          <h3>سلتك</h3>
-          <button onClick={() => openCart(false)} className="x">✕</button>
+          <h2>قائمتي</h2>
+          <button className="x" onClick={() => openCart(false)} aria-label="إغلاق">✕</button>
         </div>
         {cart.length === 0 ? (
-          <p className="muted drawer-empty">سلتك فارغة. اكتشف تشكيلتنا.</p>
+          <p className="drawer-empty">القائمة فارغة. أضف القطع التي أعجبتك ثم أرسلها كلها إلى المحل برسالة واحدة.</p>
         ) : (
-          <div className="drawer-items">
-            {cart.map((i) => (
-              <div key={i.key} className="drawer-item">
-                <div className="drawer-img"><img src={i.image} alt="" /></div>
-                <div className="drawer-info">
-                  <div className="drawer-name">{i.name}</div>
-                  <div className="muted small">{Object.entries(i.opts).map(([k, v]) => `${k}: ${v}`).join(' · ')}</div>
-                  <div className="qty">
-                    <button onClick={() => setQty(i.key, i.qty - 1)}>−</button>
-                    <span>{i.qty}</span>
-                    <button onClick={() => setQty(i.key, i.qty + 1)}>+</button>
+          <>
+            <ul className="drawer-list">
+              {cart.map((i) => (
+                <li key={i.key}>
+                  <img src={i.image} alt="" loading="lazy" />
+                  <div>
+                    <b>{i.name}</b>
+                    <small>{Object.entries(i.opts || {}).map(([k, v]) => `${k}: ${v}`).join(' · ')}</small>
+                    <div className="qty">
+                      <button onClick={() => setQty(i.key, i.qty - 1)} aria-label="أنقص">−</button>
+                      <span>{i.qty}</span>
+                      <button onClick={() => setQty(i.key, i.qty + 1)} aria-label="زد">+</button>
+                    </div>
                   </div>
-                </div>
-                <div className="drawer-price">{fmt(i.price * i.qty)}</div>
-              </div>
-            ))}
-          </div>
+                </li>
+              ))}
+            </ul>
+            <div className="drawer-foot">
+              <p>صاحب المحل يرد عليك بالسعر والتوصيل في نفس المحادثة.</p>
+              <button className="btn btn-wa w100" onClick={send}><WaIcon /> أرسل القائمة على الواتساب</button>
+            </div>
+          </>
         )}
-        <div className="drawer-foot">
-          <div className="row"><span>المجموع الفرعي</span><strong>{fmt(cartTotal(cart))}</strong></div>
-          <p className="muted small">تُحتسب رسوم التوصيل في الخطوة التالية.</p>
-          <button className="btn btn-gold w100" disabled={!cart.length} onClick={() => { openCart(false); nav('/checkout'); }}>إتمام الطلب</button>
-          <button className="btn btn-wa w100" disabled={!cart.length} onClick={() => { orderViaWhatsApp(cart); set(() => ({ cart: [] })); openCart(false); }}>اطلب السلة عبر واتساب</button>
-        </div>
       </aside>
     </>
   );
